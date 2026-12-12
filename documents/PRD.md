@@ -8,6 +8,10 @@ We live in a distraction world, where TikTok, Instagram and YouTube are built to
 Luang makes time visible and limited, the way a money tracker makes spending visible. The home screen shows the user's remaining awake hours, today's activities, and live usage bars for the apps they want to limit, read automatically from the phone. AI removes the effort: users say their plan in the morning and recap their day at night, and AI creates the activities, ticks them off and records the time spent. A daily streak with a weekly freeze rewards staying under the scroll limit and finishing the day's key activities, so awareness turns into a habit.
 
 # Features
+- **Sign up** (Account)
+  The user creates an account with their name, email and a strong password (at least 8 characters with an uppercase letter, a number and a symbol). Each email can have only one active account, and the user goes straight to onboarding after signing up.
+- **Sign in** (Account)
+  The user signs in with their email and password. A wrong email or password shows the same message, so nobody can find out which emails are registered. Once signed in, the user stays signed in as long as they open the app at least once every 30 days, and signing in on a new phone doesn't sign them out of another one.
 - **Life setup** (Onboarding)
   The user enters their birth date and optional gender, and Luang reveals their remaining awake hours based on Indonesia's average life expectancy from BPS (about 72 years).
 - **App limit setup** (Onboarding)
