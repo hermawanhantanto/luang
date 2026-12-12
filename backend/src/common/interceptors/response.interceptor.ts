@@ -9,7 +9,10 @@ import { Observable, map } from 'rxjs';
 import { ResponseMessage } from '../decorators/response-message.decorator.js';
 import type { ApiResponse } from '../types/api-response.js';
 
-// Wraps every successful response as { status: 'success', data, message }.
+/**
+ * Wraps every successful response as `{ status: 'success', data, message }`.
+ * The message comes from `@ResponseMessage()`, or `'Success'` by default.
+ */
 @Injectable()
 export class ResponseInterceptor<T> implements NestInterceptor<
   T,

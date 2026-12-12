@@ -19,7 +19,7 @@ const createThingSchema = z.object({
   minutes: z.number({ error: 'Minutes must be a number' }),
 });
 
-// Test-only routes to exercise the response format
+/** Test-only routes that exercise the response format. */
 @Controller('test')
 class TestController {
   @Post('things')
@@ -142,13 +142,10 @@ describe('Response format (e2e)', () => {
 
   it('GET /health returns 503 when the database is down', () => {
     prisma.$queryRaw.mockRejectedValue(new Error('connection refused'));
-    return request(app.getHttpServer())
-      .get('/health')
-      .expect(503)
-      .expect({
-        status: 'error',
-        data: null,
-        message: 'Database is unavailable',
-      });
+    return request(app.getHttpServer()).get('/health').expect(503).expect({
+      status: 'error',
+      data: null,
+      message: 'Database is unavailable',
+    });
   });
 });

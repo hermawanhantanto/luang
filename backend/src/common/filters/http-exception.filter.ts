@@ -9,7 +9,11 @@ import {
 import { HttpAdapterHost } from '@nestjs/core';
 import type { ApiResponse } from '../types/api-response.js';
 
-// Turns every error into { status: 'error', data: null, message }.
+/**
+ * Turns every error into `{ status: 'error', data: null, message }`.
+ * Known HTTP errors keep their status code and message; anything else is
+ * logged and returned as a 500 without details.
+ */
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
