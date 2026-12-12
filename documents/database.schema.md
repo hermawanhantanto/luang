@@ -122,3 +122,17 @@ A log of every AI request, used to compare models and cost.
 * created_at: When the record was created.
 * updated_at: When the record was last changed.
 * deleted_at: When the record was soft deleted, empty if not deleted.
+
+
+# RefreshTokens
+A long-lived token that gets a new access token. One family per sign-in (one device).
+
+* id: Unique ID of the refresh token.
+* user_id: The user the token belongs to.
+* family_id: Shared by every token rotated from one sign-in, so a stolen chain can be revoked alone.
+* token_hash: SHA-256 of the token, unique; the token itself is never stored.
+* expires_at: When the token stops working (30 days after issue).
+* used_at: When the token was swapped for a new one, empty if not used yet.
+* revoked_at: When the token family was revoked, empty if still valid.
+* created_at: When the record was created.
+* updated_at: When the record was last changed.
