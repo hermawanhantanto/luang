@@ -1,4 +1,8 @@
-import { signUpSchema } from '@src/auth/auth.schemas.js';
+import {
+  refreshTokenSchema,
+  signInSchema,
+  signUpSchema,
+} from '@src/auth/auth.schemas.js';
 
 const valid = {
   name: 'Budi Santoso',
@@ -120,5 +124,62 @@ describe('signUpSchema', () => {
       const parsed = signUpSchema.parse({ ...valid, passwordHash: 'hacked' });
       expect(parsed).not.toHaveProperty('passwordHash');
     });
+  });
+});
+
+describe('signInSchema', () => {
+  const credentials = { email: 'budi@luang.app', password: 'Rahasia#123' };
+
+  /** Returns the first sign-in validation message. */
+  const signInError = (input: unknown) => {
+    const result = signInSchema.safeParse(input);
+    return result.success ? undefined : result.error.issues[0]?.message;
+  };
+
+  describe('happy path', () => {
+    it('accepts an email and password and lowercases the email', () => {
+      const parsed = signInSchema.parse({
+        ...credentials,
+        email: ' Budi@Luang.APP ',
+      });
+      expect(parsed).toEqual(credentials);
+    });
+  });
+
+  describe('validation path', () => {
+    it.each([
+      [{ password: 'x' }, 'Email is required'],
+      [{ email: 'budi@luang.app' }, 'Password is required'],
+      [
+        { email: 'budi@luang', password: 'x' },
+        'Email must be a valid email address',
+      ],
+      [{ email: 'budi@luang.app', password: '' }, 'Password is required'],
+    ])('rejects %j', (input, message) => {
+      expect(signInError(input)).toBe(message);
+    });
+  });
+
+  describe('edge cases', () => {
+    it('accepts a weak password, so old passwords still sign in', () => {
+      expect(signInError({ ...credentials, password: 'abc' })).toBeUndefined();
+    });
+  });
+});
+
+describe('refreshTokenSchema', () => {
+  it('accepts a refresh token', () => {
+    expect(refreshTokenSchema.parse({ refreshToken: 'abc' })).toEqual({
+      refreshToken: 'abc',
+    });
+  });
+
+  it.each([
+    [{}, 'Refresh token is required'],
+    [{ refreshToken: '' }, 'Refresh token is required'],
+    [{ refreshToken: 123 }, 'Refresh token must be a string'],
+  ])('rejects %j', (input, message) => {
+    const result = refreshTokenSchema.safeParse(input);
+    expect(result.error?.issues[0]?.message).toBe(message);
   });
 });

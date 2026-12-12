@@ -55,12 +55,13 @@ model User {
   updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  settings   Setting?
-  apps       App[]
-  routines   Routine[]
-  activities Activity[]
-  days       Day[]
-  aiCalls    AiCall[]
+  settings      Setting?
+  apps          App[]
+  routines      Routine[]
+  activities    Activity[]
+  days          Day[]
+  aiCalls       AiCall[]
+  refreshTokens RefreshToken[]
 
   @@unique([email], where: { deletedAt: null })
   @@map("users")
@@ -197,4 +198,22 @@ model AiCall {
 
   @@index([userId, createdAt])
   @@map("ai_calls")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
 }

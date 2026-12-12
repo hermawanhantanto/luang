@@ -5,6 +5,7 @@ import { App } from 'supertest/types.js';
 import { z } from 'zod';
 import { AppModule } from '@src/app.module.js';
 import { ResponseMessage } from '@src/common/decorators/response-message.decorator.js';
+import { Public } from '@src/auth/public.decorator.js';
 import { PrismaService } from '@src/prisma/prisma.service.js';
 import { createTestApp } from '../helpers/create-test-app.js';
 
@@ -14,6 +15,7 @@ const createThingSchema = z.object({
 });
 
 /** Test-only routes that exercise the response format. */
+@Public()
 @Controller('test')
 class TestController {
   @Post('things')

@@ -5,6 +5,7 @@ import type { App } from 'supertest/types.js';
 import { PrismaService } from '@src/prisma/prisma.service.js';
 import { createTestApp } from '../../helpers/create-test-app.js';
 import { resetDatabase } from '../../helpers/reset-database.js';
+import { AUTH_ERRORS } from '@src/auth/auth.constants.js';
 
 const valid = {
   name: 'Budi Santoso',
@@ -39,7 +40,7 @@ describe('POST /api/sign-up', () => {
       expect(res.body).toEqual({
         status: 'success',
         data: { name: 'Budi Santoso', email: 'budi@luang.app' },
-        message: 'Successfully register to the luang!',
+        message: 'Successfully signed up',
       });
     });
 
@@ -132,7 +133,7 @@ describe('POST /api/sign-up', () => {
       expect(res.body).toEqual({
         status: 'error',
         data: null,
-        message: 'Email is already registered',
+        message: AUTH_ERRORS.EMAIL_TAKEN,
       });
       await expect(prisma.user.count()).resolves.toBe(1);
     });

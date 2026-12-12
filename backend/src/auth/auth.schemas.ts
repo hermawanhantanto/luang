@@ -1,7 +1,5 @@
 import { z } from 'zod';
-
-/** bcrypt only reads the first 72 bytes of a password and ignores the rest. */
-const BCRYPT_MAX_BYTES = 72;
+import { BCRYPT_MAX_BYTES } from './auth.constants.js';
 
 /** A string field that reports `<label> is required` when it is missing. */
 const requiredString = (label: string) =>
@@ -34,3 +32,27 @@ export const signUpSchema = z.object({
 });
 
 export type SignUp = z.infer<typeof signUpSchema>;
+
+/**
+ * Body of `POST /api/sign-in`. The password has no strength rules here,
+ * so passwords set under older rules still sign in.
+ */
+export const signInSchema = z.object({
+  email: requiredString('Email')
+    .trim()
+    .toLowerCase()
+    .pipe(z.email('Email must be a valid email address')),
+  password: requiredString('Password').min(1, 'Password is required'),
+});
+
+export type SignIn = z.infer<typeof signInSchema>;
+
+/** Body of `POST /api/refresh-token`. */
+export const refreshTokenSchema = z.object({
+  refreshToken: requiredString('Refresh token').min(
+    1,
+    'Refresh token is required',
+  ),
+});
+
+export type RefreshTokenBody = z.infer<typeof refreshTokenSchema>;
