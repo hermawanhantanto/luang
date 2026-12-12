@@ -131,6 +131,20 @@ window.MOCKUP = (() => {
     <span class="appbar-title">${title}</span>${action || "<span></span>"}
   </header>`;
 
+  const textField = (ctx, { name, label, type = "text", value = "", placeholder = "", help = "", error = "", auto = "", mode = "" }) => {
+    const id = `f-${name}`, pw = type === "password";
+    const attrs = `id="${id}" class="input" name="${name}" type="${type}" placeholder="${placeholder}"${value ? ` value="${ctx.esc(value)}"` : ""}${auto ? ` autocomplete="${auto}"` : ""}${mode ? ` inputmode="${mode}"` : ""}${error ? ` aria-invalid="true" aria-describedby="${id}-err"` : help ? ` aria-describedby="${id}-help"` : ""}`;
+    const input = pw
+      ? `<div class="pw"><input ${attrs} /><button type="button" class="pw-eye" data-action="togglePassword" aria-label="Tampilkan kata sandi" aria-pressed="false">${ctx.icon("eye")}</button></div>`
+      : `<input ${attrs} />`;
+    const foot = error ? `<span class="field-error" id="${id}-err">${ctx.icon("warning-circle", "fill")}${error}</span>` : help ? `<span class="field-help" id="${id}-help">${help}</span>` : "";
+    return `<div class="${ctx.cx("field", error && "is-error")}"><label class="field-label" for="${id}">${label}</label>${input}${foot}</div>`;
+  };
+
+  const submitBtn = (ctx, label, busyLabel, { busy = false, ready = true } = {}) => busy
+    ? `<button type="submit" class="btn btn-primary btn-block is-busy" aria-disabled="true" aria-busy="true">${ctx.icon("circle-notch", "bold")}${busyLabel}</button>`
+    : `<button type="submit" class="${ctx.cx("btn btn-block", ready ? "btn-primary" : "btn-tonal")}">${label}</button>`;
+
   const homeSkeleton = (ctx) => `<div class="screen" aria-busy="true">
     <header class="home-top safe-top"><div class="home-hello">${skel("120px", 12)}${skel("170px", 26)}</div>${skel("84px", 36, "is-round")}</header>
     <div class="scroll pad stack has-nav">
@@ -142,7 +156,7 @@ window.MOCKUP = (() => {
 
   /* ---------- demo data ---------- */
   const data = {
-    user: { name: "Dimas", full: "Dimas Prasetyo", birth: "2001-03-14", gender: "Laki-laki" },
+    user: { name: "Dimas", full: "Dimas Prasetyo", email: "dimas.prasetyo@gmail.com", birth: "2001-03-14", gender: "Laki-laki" },
     targetAge: 72,
     streak: 12, best: 19, freezeLeft: 1,
     hidden: false,
@@ -195,7 +209,8 @@ window.MOCKUP = (() => {
       description: "First screen after install. States the idea (time is a balance) with a statement-style preview instead of slides.",
       notes: [
         "The preview is a bank statement for time: people in Indonesia read 'mutasi' instantly, so the metaphor needs no explanation.",
-        "One primary action. No account wall: the value comes before any sign-up.",
+        "One primary action. No account wall: the account is created after the reveal, once the value is clear.",
+        "Returning users get a quiet text link to sign in, so it never competes with Mulai.",
         "Lime appears only on the action and the 'good time' rows, so its meaning is set from the first screen.",
       ],
       refs: ["Cash App", "Apple"],
@@ -212,7 +227,7 @@ window.MOCKUP = (() => {
         </div>
         <div class="welcome-actions pad safe-bottom">
           <button type="button" class="btn btn-primary btn-block" data-go="life">Mulai</button>
-          <p class="type-footnote muted welcome-fine">Gratis. Datamu tetap di HP-mu.</p>
+          <p class="type-footnote muted welcome-fine">Sudah punya akun? <button type="button" class="link" data-go="signin">Masuk</button></p>
         </div>
       </div>`,
     },
@@ -227,17 +242,17 @@ window.MOCKUP = (() => {
       notes: [
         "Three numeric fields (DD, MM, YYYY) open the number keypad, faster than a calendar wheel for a birth date.",
         "Gender is optional and explained: it only shifts the BPS average, it is never shown elsewhere.",
-        "Step counter instead of a progress bar: onboarding is three short steps.",
+        "Step counter instead of a progress bar: onboarding is four short steps.",
       ],
       refs: ["Apple"],
       render: (ctx) => {
         const filled = !ctx.is("default"), err = ctx.is("error");
         const val = (v) => (filled ? `value="${v}"` : "");
         return `<form class="screen" data-action="submitLife" novalidate autocomplete="off">
-          <header class="appbar safe-top"><button type="button" class="icon-btn" data-back="welcome" aria-label="Kembali">${ctx.icon("arrow-left")}</button><span class="appbar-title is-quiet">Langkah 1 dari 3</span><span></span></header>
+          <header class="appbar safe-top"><button type="button" class="icon-btn" data-back="welcome" aria-label="Kembali">${ctx.icon("arrow-left")}</button><span class="appbar-title is-quiet">Langkah 1 dari 4</span><span></span></header>
           <div class="scroll pad stack has-footer">
             <h1 class="type-title">Kapan kamu lahir?</h1>
-            <p class="type-body muted">Dipakai untuk menghitung sisa jam sadarmu. Tidak dikirim ke mana pun.</p>
+            <p class="type-body muted">Dipakai untuk menghitung sisa jam sadarmu. Hanya kamu yang bisa melihatnya.</p>
             <div class="${ctx.cx("field", err && "is-error")}">
               <span class="field-label" id="dob-label">Tanggal lahir</span>
               <div class="dob" role="group" aria-labelledby="dob-label">
@@ -270,7 +285,7 @@ window.MOCKUP = (() => {
       render: (ctx) => {
         const s = ctx.store, age = ageNow(s);
         return `<div class="screen reveal">
-          <header class="appbar safe-top"><button type="button" class="icon-btn" data-back="life" aria-label="Kembali">${ctx.icon("arrow-left")}</button><span class="appbar-title is-quiet">Langkah 1 dari 3</span><span></span></header>
+          <header class="appbar safe-top"><button type="button" class="icon-btn" data-back="life" aria-label="Kembali">${ctx.icon("arrow-left")}</button><span class="appbar-title is-quiet">Langkah 1 dari 4</span><span></span></header>
           <div class="scroll pad reveal-body">
             <span class="type-caption reveal-label">Sisa waktu sadarmu</span>
             <p class="reveal-num"><span class="type-balance" data-count="${awakeLeft(s)}">${ctx.fmt.number(awakeLeft(s))}</span><span class="balance-unit">jam</span></p>
@@ -280,7 +295,7 @@ window.MOCKUP = (() => {
           </div>
           <footer class="footer safe-bottom reveal-foot">
             <p class="type-headline">Mau dipakai buat apa?</p>
-            <button type="button" class="btn btn-primary btn-block" data-go="permissions">Lanjut</button>
+            <button type="button" class="btn btn-primary btn-block" data-go="signup">Lanjut</button>
           </footer>
         </div>`;
       },
@@ -318,7 +333,7 @@ window.MOCKUP = (() => {
             : `<button type="button" class="btn btn-sm btn-tonal" data-go="permissions" data-go-state="granted" data-go-anim="none">Izinkan</button>`}
         </li>`;
         return `<div class="screen">
-          <header class="appbar safe-top"><button type="button" class="icon-btn" data-back="reveal" aria-label="Kembali">${ctx.icon("arrow-left")}</button><span class="appbar-title is-quiet">Langkah 2 dari 3</span><span></span></header>
+          <header class="appbar safe-top"><button type="button" class="icon-btn" data-back="reveal" aria-label="Kembali">${ctx.icon("arrow-left")}</button><span class="appbar-title is-quiet">Langkah 3 dari 4</span><span></span></header>
           <div class="scroll pad stack has-footer">
             <h1 class="type-title">Biar Luang bisa bantu</h1>
             <p class="type-body muted">Tiga izin, masing-masing untuk satu hal. Bisa dicabut kapan saja.</p>
@@ -357,7 +372,7 @@ window.MOCKUP = (() => {
           <button type="button" class="${ctx.cx("switch", on && "is-on")}" data-toggle aria-pressed="${on}" aria-label="Batasi ${a.name}"></button>
         </li>`;
         const body = `<div class="screen">
-          <header class="appbar safe-top"><button type="button" class="icon-btn" data-back="permissions" aria-label="Kembali">${ctx.icon("arrow-left")}</button><span class="appbar-title is-quiet">Langkah 3 dari 3</span><span></span></header>
+          <header class="appbar safe-top"><button type="button" class="icon-btn" data-back="permissions" aria-label="Kembali">${ctx.icon("arrow-left")}</button><span class="appbar-title is-quiet">Langkah 4 dari 4</span><span></span></header>
           <div class="scroll pad stack has-footer">
             <h1 class="type-title">Aplikasi mana yang mau dibatasi?</h1>
             <p class="type-body muted">Diurutkan dari yang paling lama kamu pakai minggu ini. Batasnya bisa diubah kapan saja.</p>
@@ -370,6 +385,83 @@ window.MOCKUP = (() => {
             ${durChips(ctx, 30, "lim")}
             <button type="button" class="btn btn-primary btn-block" data-state="default">Simpan</button>`, "Ubah batas TikTok") : "";
         return `${body}${ed}</div>`;
+      },
+    },
+
+    /* ===== Akun ===== */
+    {
+      id: "signup", title: "Buat akun", group: "Akun", icon: "user-circle-plus",
+      description: "Account creation, placed right after the reveal: the balance the user just saw is what the account keeps safe. Name, email and password only; birth date and gender come from the step before.",
+      states: [
+        { id: "default", label: "Kosong" },
+        { id: "filled", label: "Terisi", note: "The button turns primary once all three fields have a value." },
+        { id: "email-taken", label: "Email sudah terdaftar", note: "Offers the way out in the same line: sign in with this email instead." },
+        { id: "password-short", label: "Kata sandi pendek", note: "The rule is shown as help text before it ever becomes an error." },
+        { id: "loading", label: "Membuat akun", note: "The button keeps its size and shows a spinner, so the footer does not jump." },
+      ],
+      notes: [
+        "The ask comes after the aha, never before: the saved-balance card ties the account to something the user already cares about.",
+        "Three fields, no confirm-password field. The eye toggle lets people check what they typed instead.",
+        "Birth date, gender and time zone are sent with the account from onboarding and the phone, so nothing is asked twice.",
+        "Errors say what to do next, in the same casual voice as the rest of the app.",
+      ],
+      refs: ["Cash App", "Apple"],
+      render: (ctx) => {
+        const s = ctx.store, st = ctx.state, filled = st !== "default";
+        const v = (x) => (filled ? x : "");
+        return `<form class="screen" data-action="submitSignup" novalidate>
+          <header class="appbar safe-top"><button type="button" class="icon-btn" data-back="reveal" aria-label="Kembali">${ctx.icon("arrow-left")}</button><span class="appbar-title is-quiet">Langkah 2 dari 4</span><span></span></header>
+          <div class="scroll pad stack has-footer">
+            <section class="saved-bal" aria-label="Sisa waktu yang akan disimpan">
+              <span class="saved-bal-ic">${ctx.icon("hourglass-medium", "fill")}</span>
+              <div><span class="type-caption saved-bal-label">Siap disimpan</span><p class="saved-bal-num">${ctx.fmt.number(awakeLeft(s))}<span>jam sadar</span></p></div>
+            </section>
+            <div class="auth-head"><h1 class="type-title">Simpan sisa waktumu</h1><p class="type-body muted">Buat akun supaya rencana, streak, dan riwayatmu aman, walau nanti ganti HP.</p></div>
+            ${textField(ctx, { name: "name", label: "Nama panggilan", value: v(s.user.name), placeholder: "Dimas", auto: "nickname", help: "Dipakai untuk sapaan di Beranda." })}
+            ${textField(ctx, { name: "email", label: "Email", type: "email", mode: "email", auto: "email", value: v(s.user.email), placeholder: "nama@email.com",
+              error: st === "email-taken" ? `Email ini sudah punya akun. <button type="button" class="link" data-go="signin" data-go-state="filled">Masuk saja</button>` : "" })}
+            ${textField(ctx, { name: "password", label: "Kata sandi", type: "password", auto: "new-password", value: st === "password-short" ? "luang" : v("waktuku2026"),
+              help: "Minimal 8 karakter.", error: st === "password-short" ? "Kurang 3 karakter lagi. Minimal 8 karakter." : "" })}
+          </div>
+          <footer class="footer safe-bottom auth-foot">
+            ${submitBtn(ctx, "Buat akun", "Membuat akun...", { busy: st === "loading", ready: filled })}
+            <p class="type-footnote muted auth-fine">Dengan membuat akun, kamu setuju dengan <button type="button" class="link" data-toast="Membuka Ketentuan Layanan">Ketentuan</button> dan <button type="button" class="link" data-toast="Membuka Kebijakan Privasi">Kebijakan Privasi</button>.</p>
+          </footer>
+        </form>`;
+      },
+    },
+    {
+      id: "signin", title: "Masuk", group: "Akun", icon: "sign-in",
+      description: "Sign in for returning users and new phones, reached from the welcome screen. Email and password, then straight to Home.",
+      states: [
+        { id: "default", label: "Kosong" },
+        { id: "filled", label: "Terisi" },
+        { id: "error", label: "Salah email atau sandi", note: "One message that never says which of the two was wrong, and the email stays filled so only the password needs retyping." },
+        { id: "loading", label: "Masuk..." },
+      ],
+      notes: [
+        "Same field anatomy as Buat akun, so the two screens read as one pair.",
+        "No onboarding repeat: after sign-in the account already has birth date, limits and history, so the user lands on Home.",
+        "New people who tap Masuk by mistake get a clear way back to the start, not a separate sign-up form.",
+      ],
+      refs: ["Apple", "Material 3"],
+      render: (ctx) => {
+        const s = ctx.store, st = ctx.state, filled = st !== "default", err = st === "error";
+        return `<form class="screen" data-action="submitSignin" novalidate>
+          <header class="appbar safe-top"><button type="button" class="icon-btn" data-back="welcome" aria-label="Kembali">${ctx.icon("arrow-left")}</button><span></span><span></span></header>
+          <div class="scroll pad stack has-footer">
+            <span class="auth-mark" aria-hidden="true">${ctx.icon("hourglass-medium", "fill")}</span>
+            <div class="auth-head"><h1 class="type-title">Masuk ke Luang</h1><p class="type-body muted">Rencana, streak, dan riwayatmu sudah menunggu.</p></div>
+            ${textField(ctx, { name: "email", label: "Email", type: "email", mode: "email", auto: "email", value: filled ? s.user.email : "", placeholder: "nama@email.com" })}
+            ${textField(ctx, { name: "password", label: "Kata sandi", type: "password", auto: "current-password", value: filled && !err ? "waktuku2026" : "",
+              error: err ? "Email atau kata sandi tidak cocok. Coba ketik ulang kata sandinya." : "" })}
+            <button type="button" class="link auth-forgot" data-toast="Atur ulang kata sandi lewat email (belum ada di v1)">Lupa kata sandi?</button>
+          </div>
+          <footer class="footer safe-bottom auth-foot">
+            ${submitBtn(ctx, "Masuk", "Masuk...", { busy: st === "loading", ready: filled && !err })}
+            <p class="type-footnote muted auth-fine">Belum punya akun? <button type="button" class="link" data-go="life">Mulai dari awal</button></p>
+          </footer>
+        </form>`;
       },
     },
 
@@ -801,6 +893,7 @@ window.MOCKUP = (() => {
         "Limits are editable inline from the same rows shown on Home, so the mental model is one list.",
         "Thresholds are toggle chips: 50, 80 and 100 percent. Turning 100 off is allowed but explained.",
         "Privacy row says plainly that recordings are deleted after saving. Trust is a feature here.",
+        "Account sits at the top with the email it signs in with. Keluar is plain, not red: signing out loses nothing, the data stays on the account.",
       ],
       refs: ["Apple", "Material 3"],
       render: (ctx) => {
@@ -808,6 +901,13 @@ window.MOCKUP = (() => {
         const body = `<div class="screen">
           <header class="home-top safe-top"><div class="home-hello"><h1 class="type-title">Atur</h1></div></header>
           <div class="scroll pad stack has-nav">
+            <section>
+              <h2 class="type-caption set-label">Akun</h2>
+              <ul class="card set-list">
+                <li><div class="set-row"><span class="avatar-initial" aria-hidden="true">${ctx.esc(s.user.name.charAt(0))}</span><span class="set-name set-account"><span>${ctx.esc(s.user.full)}</span><span class="set-val">${ctx.esc(s.user.email)}</span></span></div></li>
+                <li><button type="button" class="set-row" data-action="signOut">${ctx.icon("sign-out")}<span class="set-name">Keluar</span></button></li>
+              </ul>
+            </section>
             <section>
               <h2 class="type-caption set-label">Batas aplikasi</h2>
               <ul class="card set-list">${s.limits.map((a) => `<li><button type="button" class="set-row" data-toast="Membuka pilihan menit untuk ${a.name}"><span class="app-tile is-sm">${ctx.icon(a.icon, "fill")}</span><span class="set-name">${a.name}</span><span class="set-val">${a.limit} menit</span>${ctx.icon("caret-right")}</button></li>`).join("")}
@@ -923,6 +1023,37 @@ window.MOCKUP = (() => {
       ctx.store.user.birth = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
       ctx.go("reveal");
     },
+    togglePassword(ctx, el) {
+      const input = el.parentElement.querySelector("input");
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      el.setAttribute("aria-pressed", String(show));
+      el.setAttribute("aria-label", show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
+      el.innerHTML = ctx.icon(show ? "eye-slash" : "eye");
+    },
+    submitSignup(ctx, form) {
+      const f = ctx.formData(form);
+      if (String(f.password || "").length < 8) { ctx.setState("password-short"); return; }
+      if (f.name) ctx.store.user.name = String(f.name).trim();
+      ctx.setState("loading");
+      setTimeout(() => {
+        ctx.go("permissions");
+        ctx.toast(`Akun dibuat. Halo, ${ctx.store.user.name}.`, { icon: "check-circle" });
+      }, 800);
+    },
+    submitSignin(ctx, form) {
+      const f = ctx.formData(form);
+      if (!f.email || !f.password) { ctx.setState("error"); return; }
+      ctx.setState("loading");
+      setTimeout(() => {
+        ctx.go("home", "default", { anim: "fade" });
+        ctx.toast(`Selamat datang kembali, ${ctx.store.user.name}.`, { icon: "hand-waving" });
+      }, 800);
+    },
+    signOut(ctx) {
+      ctx.go("welcome", null, { anim: "fade" });
+      ctx.toast("Kamu sudah keluar. Datamu tetap aman di akun.", { icon: "sign-out" });
+    },
     saveAge(ctx, el) {
       const pick = el.closest(".sheet").querySelector(".age-opt.is-on");
       if (pick) ctx.store.targetAge = Number(pick.dataset.age);
@@ -1034,7 +1165,8 @@ window.MOCKUP = (() => {
     data,
     screens,
     flows: [
-      { id: "first-run", title: "Pertama kali", description: "Install to the aha (the balance reveal) in under a minute, then real limits from real usage, then the first plan.", steps: ["welcome", { screen: "life", state: "filled" }, "reveal", { screen: "permissions", state: "granted" }, "limits", { screen: "home", state: "plan" }] },
+      { id: "first-run", title: "Pertama kali", description: "Install to the aha (the balance reveal) in under a minute, an account to keep it, then real limits from real usage, then the first plan.", steps: ["welcome", { screen: "life", state: "filled" }, "reveal", { screen: "signup", state: "filled" }, { screen: "permissions", state: "granted" }, "limits", { screen: "home", state: "plan" }] },
+      { id: "returning", title: "Masuk lagi", description: "A returning user on a new phone: sign in from the welcome screen, recover from a wrong password, land on Home. Signing out from Atur goes back to the welcome screen.", steps: ["welcome", { screen: "signin", state: "filled" }, { screen: "signin", state: "error" }, { screen: "signin", state: "loading" }, "home", "settings"] },
       { id: "daily", title: "Satu hari", description: "Morning cue, voice plan, a tick during the day, a limit alert, the night recap and the finish line.", steps: [{ screen: "notifs", state: "reminders" }, { screen: "voice-plan", state: "listening" }, { screen: "voice-plan", state: "review" }, "home", { screen: "home", state: "tick" }, { screen: "notifs", state: "limits" }, { screen: "home", state: "night" }, { screen: "checkin", state: "listening" }, { screen: "checkin", state: "review" }, { screen: "home", state: "done" }] },
       { id: "safety", title: "Lupa dan bangkit", description: "The safety nets: grace window, freeze, one-tap mood, history and a fresh start.", steps: [{ screen: "notifs", state: "grace" }, { screen: "home", state: "grace" }, { screen: "home", state: "over" }, { screen: "home", state: "mood" }, "history", "day", { screen: "home", state: "welcome-back" }] },
     ],
@@ -1046,6 +1178,7 @@ window.MOCKUP = (() => {
       { name: "Duration chips", description: "Opened by every tick. Pre-selected with the planned or last-used time.", stageStyle: "display:block", html: (ctx) => `<div style="max-width:380px">${durChips(ctx, 30, "demo")}</div>` },
       { name: "Streak and goal", description: "Streak chip in the header; the two streak conditions as pills; the freeze notice.", stageStyle: "display:block", html: (ctx) => `<div class="stack" style="max-width:380px">${streakChip(ctx, 12, false)}${goalStrip(ctx, data.activities, withUsage(ctx, "day"))}<section class="notice is-freeze">${ctx.icon("snowflake", "fill")}<div><p class="type-callout">1 freeze tersisa minggu ini</p><p class="type-footnote muted">Dipakai otomatis kalau harimu kurang baik.</p></div></section></div>` },
       { name: "Voice", description: "Idle and listening orb, the wavy line, and the extended FAB that changes label by time of day.", html: (ctx) => `${voiceOrb(ctx, { listening: false, size: "md" })}${voiceOrb(ctx, { listening: true, size: "md" })}<span class="fab is-static">${ctx.icon("microphone", "fill")}<span>Rencanakan hari</span></span><span class="fab is-static is-night">${ctx.icon("waveform", "fill")}<span>Cerita hari ini</span></span>` },
+      { name: "Text field", description: "Label above, 52 dp input, help or error below. Password fields get an eye toggle. Errors add a danger border, an icon and a sentence that says what to do.", stageStyle: "display:block", html: (ctx) => `<div class="stack" style="max-width:380px">${textField(ctx, { name: "demo-email", label: "Email", type: "email", placeholder: "nama@email.com" })}${textField(ctx, { name: "demo-pw", label: "Kata sandi", type: "password", value: "waktuku2026", help: "Minimal 8 karakter." })}${textField(ctx, { name: "demo-err", label: "Kata sandi", type: "password", value: "luang", error: "Kurang 3 karakter lagi. Minimal 8 karakter." })}</div>` },
       { name: "Mood picker", description: "Five faces with words, so mood is never read from color or face alone.", stageStyle: "display:block", html: (ctx) => `<div style="max-width:380px">${moodPicker(ctx, 4, false)}</div>` },
       { name: "Buttons", description: "Pill, 52 dp. Lime primary (one per screen), tonal, outline and ghost.", html: (ctx) => `<button type="button" class="btn btn-primary">Simpan rekap</button><button type="button" class="btn btn-tonal">Lanjut</button><button type="button" class="btn btn-outline">${ctx.icon("arrow-counter-clockwise")}Ulangi</button><button type="button" class="btn btn-ghost">${ctx.icon("keyboard")}Ketik saja</button>` },
       { name: "Year grid", description: "One square per year to the target age. Used in the reveal only, never on Home.", stageStyle: "display:block", html: (ctx) => `<div style="max-width:340px">${lifeGrid(ctx, 25, 72, false)}</div>` },
