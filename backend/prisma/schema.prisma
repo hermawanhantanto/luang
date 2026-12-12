@@ -1,13 +1,200 @@
-// Prisma schema for Luang. Models come later.
-// Docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider            = "prisma-client"
   output              = "../src/generated/prisma"
   moduleFormat        = "esm"
   importFileExtension = "js"
+  previewFeatures     = ["partialIndexes"]
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Gender {
+  MALE
+  FEMALE
+
+  @@map("gender")
+}
+
+enum ActivityStatus {
+  PLANNED
+  DONE
+  SKIPPED
+
+  @@map("activity_status")
+}
+
+enum DayResult {
+  PENDING
+  SUCCESS
+  FROZEN
+  BROKEN
+
+  @@map("day_result")
+}
+
+enum AiFeature {
+  PLAN
+  CHECKIN
+
+  @@map("ai_feature")
+}
+
+model User {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  email         String
+  passwordHash  String    @map("password_hash")
+  name          String
+  dateBirth     DateTime  @map("date_birth") @db.Date
+  gender        Gender?
+  timezone      String
+  currentStreak Int       @default(0) @map("current_streak")
+  bestStreak    Int       @default(0) @map("best_streak")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  settings   Setting?
+  apps       App[]
+  routines   Routine[]
+  activities Activity[]
+  days       Day[]
+  aiCalls    AiCall[]
+
+  @@unique([email], where: { deletedAt: null })
+  @@map("users")
+}
+
+model Setting {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  userId             String    @unique @map("user_id") @db.Uuid
+  ageTarget          Int?      @map("age_target")
+  hideLeftTime       Boolean   @default(false) @map("hide_left_time")
+  reminderPlanning   String?   @map("reminder_planning") @db.VarChar(5)
+  reminderEvaluation String?   @map("reminder_evaluation") @db.VarChar(5)
+  limitThresholds    Int[]     @default([50, 80, 100]) @map("limit_thresholds")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("settings")
+}
+
+model App {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  packageName  String    @map("package_name")
+  label        String
+  limitMinutes Int       @map("limit_minutes")
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usages AppUsage[]
+
+  @@unique([userId, packageName])
+  @@map("apps")
+}
+
+model AppUsage {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  appId     String    @map("app_id") @db.Uuid
+  date      DateTime  @db.Date
+  minutes   Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  app App @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@unique([appId, date])
+  @@map("app_usage")
+}
+
+model Routine {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  name           String
+  plannedTime    String?   @map("planned_time") @db.VarChar(5)
+  plannedMinutes Int?      @map("planned_minutes")
+  daysOfWeek     Int[]     @map("days_of_week")
+  isPrio         Boolean   @default(false) @map("is_prio")
+  isActive       Boolean   @default(true) @map("is_active")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activities Activity[]
+
+  @@index([userId])
+  @@map("routines")
+}
+
+model Activity {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  routineId      String?        @map("routine_id") @db.Uuid
+  date           DateTime       @db.Date
+  name           String
+  plannedTime    String?        @map("planned_time") @db.VarChar(5)
+  plannedMinutes Int?           @map("planned_minutes")
+  actualMinutes  Int?           @map("actual_minutes")
+  isPrio         Boolean        @default(false) @map("is_prio")
+  status         ActivityStatus @default(PLANNED)
+  doneAt         DateTime?      @map("done_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?      @map("deleted_at") @db.Timestamptz(3)
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  routine Routine? @relation(fields: [routineId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
+  @@index([routineId])
+  @@map("activities")
+}
+
+model Day {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  date               DateTime  @db.Date
+  mood               Int?      @db.SmallInt
+  journal            String?
+  totalScreenMinutes Int?      @map("total_screen_minutes")
+  result             DayResult @default(PENDING)
+  finalizedAt        DateTime? @map("finalized_at") @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@map("days")
+}
+
+model AiCall {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  feature      AiFeature
+  model        String
+  inputTokens  Int       @map("input_tokens")
+  outputTokens Int       @map("output_tokens")
+  costUsd      Decimal   @map("cost_usd") @db.Decimal(12, 6)
+  latencyMs    Int       @map("latency_ms")
+  success      Boolean
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("ai_calls")
 }
