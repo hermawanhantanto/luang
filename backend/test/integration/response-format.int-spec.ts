@@ -1,18 +1,12 @@
-import {
-  Body,
-  Controller,
-  Get,
-  INestApplication,
-  Post,
-  StandardSchemaValidationPipe,
-} from '@nestjs/common';
+import { Body, Controller, Get, INestApplication, Post } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { z } from 'zod';
-import { AppModule } from '../src/app.module.js';
-import { ResponseMessage } from '../src/common/decorators/response-message.decorator.js';
-import { PrismaService } from '../src/prisma/prisma.service.js';
+import { AppModule } from '@src/app.module.js';
+import { ResponseMessage } from '@src/common/decorators/response-message.decorator.js';
+import { PrismaService } from '@src/prisma/prisma.service.js';
+import { createTestApp } from '../helpers/create-test-app.js';
 
 const createThingSchema = z.object({
   name: z.string({ error: 'Name is required' }),
@@ -46,24 +40,20 @@ class TestController {
   }
 }
 
-describe('Response format (e2e)', () => {
+describe('Response format', () => {
   let app: INestApplication<App>;
   const prisma = { $queryRaw: vi.fn(), $disconnect: vi.fn() };
 
   beforeEach(async () => {
     prisma.$queryRaw.mockReset();
-    const moduleRef = await Test.createTestingModule({
-      imports: [AppModule],
-      controllers: [TestController],
-    })
-      .overrideProvider(PrismaService)
-      .useValue(prisma)
-      .compile();
-
-    app = moduleRef.createNestApplication({ logger: false });
-    app.setGlobalPrefix('api', { exclude: ['health'] });
-    app.useGlobalPipes(new StandardSchemaValidationPipe());
-    await app.init();
+    app = await createTestApp(
+      Test.createTestingModule({
+        imports: [AppModule],
+        controllers: [TestController],
+      })
+        .overrideProvider(PrismaService)
+        .useValue(prisma),
+    );
   });
 
   afterEach(async () => {

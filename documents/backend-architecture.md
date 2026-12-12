@@ -4,7 +4,8 @@ The backend is a NestJS modular monolith organized by feature domain: each busin
 
 ```
 src/
-  main.ts                     ← bootstrap: global validation pipe, API prefix, port
+  main.ts                     ← bootstrap: applies app.setup.ts, port
+  app.setup.ts                ← global validation pipe and API prefix, shared with the tests
   app.module.ts               ← composes all modules, no logic of its own
 
   config/
@@ -29,10 +30,9 @@ src/
 
   auth/
     auth.module.ts
-    auth.controller.ts        ← POST /auth/register, POST /auth/login, POST /auth/refresh
+    auth.controller.ts        ← POST /api/sign-up (login and refresh come later)
     auth.service.ts           ← hash password, check password, issue tokens
-    auth.schemas.ts           ← Zod: registerSchema, loginSchema
-    auth.service.spec.ts
+    auth.schemas.ts           ← Zod: signUpSchema
 
   users/
     users.module.ts
@@ -84,3 +84,19 @@ src/
     ai-calls.repository.ts    ← log each call (model, tokens, cost, latency)
     ai.service.spec.ts
 ```
+
+## Tests
+
+Tests live in `backend/test/`, apart from the feature code.
+
+```
+test/
+  unit/                       ← mirrors src/, mocked Prisma, no database: npm test
+    auth/auth.schemas.spec.ts
+    auth/auth.service.spec.ts
+  integration/                ← full app over HTTP against luang_test: npm run test:int
+    auth/sign-up.int-spec.ts
+  helpers/                    ← test app factory, test database setup and reset
+```
+
+Integration tests use the `luang_test` database on the same server as `DATABASE_URL`. They create it and apply migrations on first run, and refuse to run against any other database.
