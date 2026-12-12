@@ -30,8 +30,11 @@
   - Business rules on the server: 03:00 day close, streak and freeze, data priority rule
 
 # AI
-- **Claude API** (@anthropic-ai/sdk), called only from the backend
-  - Structured outputs to turn voice transcripts into activities, ticks, mood and journal
+- **Vercel AI SDK** (`ai` package), called only from the backend
+  - Provider-agnostic, so the model can be swapped with config (set by the `AI_MODEL` env variable)
+  - Claude (via @ai-sdk/anthropic) as the starting model
+  - Structured output with Zod schemas to turn voice transcripts into activities, ticks, mood and journal
+  - Each AI call logged to Postgres (model, tokens, cost, latency) to compare models
   - Speech-to-text happens on the phone before the transcript is sent
 
 # Database
