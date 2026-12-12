@@ -1,0 +1,7 @@
+# Luang
+
+Android app that shows people where their time goes and how much of it they have left. See `documents/PRD.md`, `documents/TECH-STACK.md` and `documents/database.schema.md`.
+
+# Rules
+
+1. **Always check Context7 for the latest documentation first.** Before installing, configuring or writing code with any library, framework, SDK, CLI or service (Expo, NativeWind, NestJS, Prisma, Vercel AI SDK and others), fetch its current docs with the Context7 MCP (`resolve-library-id`, then `query-docs`). Pass the version from `package.json` when there is one. Don't rely on memory, because APIs change.
