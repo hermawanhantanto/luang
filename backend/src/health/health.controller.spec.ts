@@ -20,7 +20,6 @@ describe('HealthController', () => {
   it('reports db up when the query succeeds', async () => {
     prisma.$queryRaw.mockResolvedValue([{ '?column?': 1 }]);
     await expect(controller.check()).resolves.toEqual({
-      status: 'ok',
       db: 'up',
     });
   });

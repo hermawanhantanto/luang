@@ -7,9 +7,9 @@ import {
   Logger,
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import type { ApiResponse } from '../types/api-response.js';
 
-// One error shape for every response: HttpExceptions keep their body,
-// anything else is logged once and returned as a plain 500.
+// Turns every error into { status: 'error', data: null, message }.
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
@@ -19,30 +19,42 @@ export class HttpExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const { httpAdapter } = this.httpAdapterHost;
     const ctx = host.switchToHttp();
-    const path = httpAdapter.getRequestUrl(ctx.getRequest());
 
+    // Known errors: NotFoundException, 401 from a guard, 400 from the pipe...
     if (exception instanceof HttpException) {
-      const status = exception.getStatus();
       const response = exception.getResponse();
-      const body =
+      const raw =
         typeof response === 'string'
-          ? { statusCode: status, message: response }
-          : response;
-      httpAdapter.reply(ctx.getResponse(), { ...body, path }, status);
+          ? response
+          : (response as { message?: string | string[] }).message;
+
+      // The validation pipe sends a list of problems: keep only the first one
+      const message = Array.isArray(raw) ? raw[0] : raw;
+
+      const body: ApiResponse<null> = {
+        status: 'error',
+        data: null,
+        message: message ?? exception.message,
+      };
+      httpAdapter.reply(ctx.getResponse(), body, exception.getStatus());
       return;
     }
 
+    // Unknown errors (bugs, database down): log details, hide them from clients
+    const path = httpAdapter.getRequestUrl(ctx.getRequest());
     this.logger.error(
       `Unhandled error on ${path}`,
       exception instanceof Error ? exception.stack : String(exception),
     );
+
+    const body: ApiResponse<null> = {
+      status: 'error',
+      data: null,
+      message: 'Internal server error',
+    };
     httpAdapter.reply(
       ctx.getResponse(),
-      {
-        statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
-        message: 'Internal server error',
-        path,
-      },
+      body,
       HttpStatus.INTERNAL_SERVER_ERROR,
     );
   }
