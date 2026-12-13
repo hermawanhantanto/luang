@@ -47,9 +47,9 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   const scheme = resolveColorScheme(preference, systemScheme);
   const colors = PALETTES[scheme];
 
-  // Sync the native Android root window color with the active theme.
+  // Sync the native root window color with the active theme.
   useEffect(() => {
-    void SystemUI.setBackgroundColorAsync(colors.background);
+    void SystemUI.setBackgroundColorAsync(colors.background).catch(() => undefined);
   }, [colors.background]);
 
   const value: ThemeContextValue = {

@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   type StyleProp,
   type ViewStyle,
@@ -93,7 +94,9 @@ export function Button({
     if (isBlocked) {
       return;
     }
-    void Haptics.selectionAsync();
+    if (Platform.OS !== 'web') {
+      void Haptics.selectionAsync();
+    }
     onPress();
   };
 

@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 import type { TokenPair } from './types';
 
 const ACCESS_TOKEN_KEY = 'luang.auth.access_token';
@@ -6,16 +7,41 @@ const REFRESH_TOKEN_KEY = 'luang.auth.refresh_token';
 
 let cachedTokens: TokenPair | null = null;
 
-/** Returns the currently cached tokens without hitting SecureStore. */
+async function readStoredValue(key: string): Promise<string | null> {
+  if (Platform.OS === 'web') {
+    const value = globalThis.localStorage?.getItem(key) ?? null;
+    return value;
+  }
+  const value = await SecureStore.getItemAsync(key);
+  return value;
+}
+
+async function writeStoredValue(key: string, value: string): Promise<void> {
+  if (Platform.OS === 'web') {
+    globalThis.localStorage?.setItem(key, value);
+    return;
+  }
+  await SecureStore.setItemAsync(key, value);
+}
+
+async function deleteStoredValue(key: string): Promise<void> {
+  if (Platform.OS === 'web') {
+    globalThis.localStorage?.removeItem(key);
+    return;
+  }
+  await SecureStore.deleteItemAsync(key);
+}
+
+/** Returns the currently cached tokens without hitting device storage. */
 export function getCachedTokens(): TokenPair | null {
   return cachedTokens;
 }
 
-/** Reads stored tokens from SecureStore and populates the in-memory cache. */
+/** Reads stored tokens from SecureStore (or localStorage on web) into memory. */
 export async function loadTokens(): Promise<TokenPair | null> {
   const [accessToken, refreshToken] = await Promise.all([
-    SecureStore.getItemAsync(ACCESS_TOKEN_KEY),
-    SecureStore.getItemAsync(REFRESH_TOKEN_KEY),
+    readStoredValue(ACCESS_TOKEN_KEY),
+    readStoredValue(REFRESH_TOKEN_KEY),
   ]);
 
   if (!accessToken || !refreshToken) {
@@ -28,21 +54,21 @@ export async function loadTokens(): Promise<TokenPair | null> {
   return pair;
 }
 
-/** Saves a token pair to SecureStore and updates the in-memory cache. */
+/** Saves a token pair to SecureStore (or localStorage on web) and memory cache. */
 export async function saveTokens(tokens: TokenPair): Promise<void> {
   cachedTokens = tokens;
   await Promise.all([
-    SecureStore.setItemAsync(ACCESS_TOKEN_KEY, tokens.accessToken),
-    SecureStore.setItemAsync(REFRESH_TOKEN_KEY, tokens.refreshToken),
+    writeStoredValue(ACCESS_TOKEN_KEY, tokens.accessToken),
+    writeStoredValue(REFRESH_TOKEN_KEY, tokens.refreshToken),
   ]);
 }
 
-/** Removes tokens from both memory and SecureStore. */
+/** Removes tokens from both memory and device storage. */
 export async function clearTokens(): Promise<void> {
   cachedTokens = null;
   await Promise.all([
-    SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),
-    SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
+    deleteStoredValue(ACCESS_TOKEN_KEY),
+    deleteStoredValue(REFRESH_TOKEN_KEY),
   ]);
 }
 

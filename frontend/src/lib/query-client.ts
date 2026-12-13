@@ -34,10 +34,12 @@ export const queryClient = createQueryClient();
 
 /** Connects TanStack Query focus and online managers to native OS events. */
 export function subscribeQueryRuntimeListeners(): () => void {
+  if (Platform.OS === 'web') {
+    return () => undefined;
+  }
+
   const onAppStateChange = (status: AppStateStatus) => {
-    if (Platform.OS !== 'web') {
-      focusManager.setFocused(status === 'active');
-    }
+    focusManager.setFocused(status === 'active');
   };
 
   const appStateSub = AppState.addEventListener('change', onAppStateChange);
