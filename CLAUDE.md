@@ -1,6 +1,6 @@
 # Luang
 
-Android app that shows people where their time goes and how much of it they have left. See `documents/PRD.md`, `documents/TECH-STACK.md` and `documents/database.schema.md`. The backend follows `documents/backend-architecture.md`.
+Android app that shows people where their time goes and how much of it they have left. See `documents/PRD.md`, `documents/TECH-STACK.md` and `documents/database.schema.md`. The backend follows `documents/backend-architecture.md` and the frontend follows `documents/frontend-architecture.md`.
 
 # Rules
 
