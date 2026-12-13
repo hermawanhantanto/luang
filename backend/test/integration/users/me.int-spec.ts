@@ -51,7 +51,13 @@ describe('GET /api/me (JWT guard)', () => {
 
       expect(res.body).toEqual({
         status: 'success',
-        data: { name: TEST_USER.name, email: TEST_USER.email },
+        data: {
+          name: TEST_USER.name,
+          email: TEST_USER.email,
+          dateOfBirth: null,
+          gender: null,
+          remainingHours: null,
+        },
         message: 'Success',
       });
     });

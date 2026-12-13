@@ -26,7 +26,8 @@ src/
   common/
     filters/
       http-exception.filter.ts  ← one global error response shape
-    utils/                      ← small pure helpers (dates, time zones)
+    utils/
+      dates.ts                  ← today in a time zone, YYYY-MM-DD formatting
 
   auth/
     auth.module.ts
@@ -40,9 +41,11 @@ src/
 
   users/
     users.module.ts
-    users.controller.ts       ← GET /api/me; later profile and settings
-    users.service.ts          ← update profile, update settings, soft delete
-    users.schemas.ts          ← Zod: updateProfileSchema, updateSettingsSchema
+    users.controller.ts       ← GET /api/me, PATCH /api/me; later settings
+    users.service.ts          ← read and update profile; later settings, soft delete
+    users.schemas.ts          ← Zod: updateProfileSchema; later updateSettingsSchema
+    users.constants.ts        ← life expectancy (72), awake hours a day (16), age limits
+    users.helpers.ts          ← remainingAwakeHours: awake hours left until age 72 or the age target
 
   apps/
     apps.module.ts
@@ -99,11 +102,15 @@ test/
     auth/auth.service.spec.ts
     auth/tokens.service.spec.ts
     auth/jwt-auth.guard.spec.ts
+    users/users.helpers.spec.ts
+    users/users.schemas.spec.ts
+    users/users.service.spec.ts
   integration/                ← full app over HTTP against luang_test: npm run test:int
     auth/sign-up.int-spec.ts
     auth/sign-in.int-spec.ts
     auth/refresh-token.int-spec.ts
     users/me.int-spec.ts
+    users/update-profile.int-spec.ts
   helpers/                    ← test app factory, test database setup and reset
 ```
 
@@ -115,3 +122,9 @@ Integration tests use the `luang_test` database on the same server as `DATABASE_
 - Refresh token: 32 random bytes, 30 days, stored as SHA-256 in `refresh_tokens`. Each use marks it used and issues a new one in the same family.
 - A used refresh token coming back means it was copied: its whole family is revoked and that device must sign in again. Other devices keep their own families.
 - The mobile app must refresh one request at a time: two refreshes with the same token can be treated as reuse and sign the device out.
+
+## Profile
+
+- `PATCH /api/me` takes any of `name`, `dateOfBirth` (`YYYY-MM-DD`, age 13 to 120) and `gender` (`MALE`, `FEMALE` or `null`). Only fields that are sent change; an empty body writes nothing. Other fields, such as `email`, are dropped.
+- The user comes from the access token, never from the URL, so nobody can change another user's profile.
+- Remaining hours are not stored. `GET` and `PATCH /api/me` calculate them on each request from the birth date, the user's time zone and `settings.age_target` (default 72), so they shrink every day without a job.
