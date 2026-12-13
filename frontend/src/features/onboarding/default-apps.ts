@@ -13,15 +13,16 @@ export type OnboardingAppCandidate = {
   id: string;
   packageName: string;
   label: string;
-  icon: Icon;
+  icon?: Icon;
+  iconUri?: string | null;
   averageMinutes: number;
   limitMinutes: number;
   enabled: boolean;
 };
 
 /**
- * Default Indonesian social & entertainment app candidates with valid Android
- * package names until the local Kotlin usage-stats module provides live 7-day averages.
+ * Fallback Indonesian social & entertainment app candidates with valid Android
+ * package names when Usage Access is not granted or on non-Android preview builds.
  */
 export const DEFAULT_ONBOARDING_APPS: OnboardingAppCandidate[] = [
   {

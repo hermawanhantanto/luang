@@ -5,8 +5,10 @@ node_modules/
 dist/
 build/
 .expo/
-android/
-ios/
+/android/
+/ios/
+/frontend/android/
+/frontend/ios/
 *.apk
 *.aab
 

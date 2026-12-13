@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { validateBirthDateParts } from './life-hours';
 
-const PACKAGE_NAME_PATTERN =
+/** Android package name regex matching backend POST /api/apps validation. */
+export const PACKAGE_NAME_PATTERN =
   /^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/;
 
 /** Optional gender selector value on Data diri ("SKIP" maps to null on PATCH /api/me). */

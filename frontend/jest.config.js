@@ -4,8 +4,9 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/test/helpers/jest-setup.ts'],
   moduleNameMapper: {
     '\\.css$': '<rootDir>/test/helpers/mock-css.ts',
-    '^@/(.*)$': '<rootDir>/src/$1',
     '^@/assets/(.*)$': '<rootDir>/assets/$1',
+    '^@/modules/(.*)$': '<rootDir>/modules/$1',
+    '^@/(.*)$': '<rootDir>/src/$1',
     '^phosphor-react-native$': '<rootDir>/test/helpers/mock-phosphor.js',
   },
   transformIgnorePatterns: [

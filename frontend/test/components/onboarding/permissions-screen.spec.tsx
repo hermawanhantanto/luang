@@ -1,5 +1,5 @@
-import { fireEvent, waitFor } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { AppState, type AppStateStatus, StyleSheet } from 'react-native';
 import { PermissionsScreen } from '@/features/onboarding/screens/permissions-screen';
 import { DARK_COLORS, LIGHT_COLORS } from '@/theme/tokens';
 import { renderWithProviders } from '../../helpers/render-with-providers';
@@ -50,6 +50,77 @@ describe('PermissionsScreen', () => {
       expect(getByTestId('permission-open-usage')).toBeTruthy();
       expect(getByText('Lanjut tanpa akses')).toBeTruthy();
     });
+  });
+
+  it('re-checks real Usage Access when returning to foreground from Android Settings', async () => {
+    let appStateListener: ((state: AppStateStatus) => void) | null = null;
+    const addListenerSpy = jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((_type, handler) => {
+        appStateListener = handler;
+        return { remove: jest.fn() };
+      });
+
+    const requestPermission = jest.fn(async () => 'pending' as const);
+    const checkUsageGranted = jest.fn(async () => true);
+
+    const { getByTestId } = await renderWithProviders(
+      <PermissionsScreen
+        onBack={jest.fn()}
+        onContinue={jest.fn()}
+        requestPermission={requestPermission}
+        checkUsageGranted={checkUsageGranted}
+      />,
+    );
+
+    await fireEvent.press(getByTestId('permission-allow-usage'));
+    expect(requestPermission).toHaveBeenCalledWith('usage');
+
+    await act(async () => {
+      appStateListener?.('active');
+    });
+
+    await waitFor(() => {
+      expect(getByTestId('permission-granted-usage')).toBeTruthy();
+    });
+    expect(checkUsageGranted).toHaveBeenCalledTimes(1);
+
+    addListenerSpy.mockRestore();
+  });
+
+  it('marks usage access denied if user returns from Android Settings without toggling it on', async () => {
+    let appStateListener: ((state: AppStateStatus) => void) | null = null;
+    const addListenerSpy = jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((_type, handler) => {
+        appStateListener = handler;
+        return { remove: jest.fn() };
+      });
+
+    const requestPermission = jest.fn(async () => 'pending' as const);
+    const checkUsageGranted = jest.fn(async () => false);
+
+    const { getByTestId, getByText } = await renderWithProviders(
+      <PermissionsScreen
+        onBack={jest.fn()}
+        onContinue={jest.fn()}
+        requestPermission={requestPermission}
+        checkUsageGranted={checkUsageGranted}
+      />,
+    );
+
+    await fireEvent.press(getByTestId('permission-allow-usage'));
+
+    await act(async () => {
+      appStateListener?.('active');
+    });
+
+    await waitFor(() => {
+      expect(getByTestId('permissions-denied-notice')).toBeTruthy();
+      expect(getByText('Lanjut tanpa akses')).toBeTruthy();
+    });
+
+    addListenerSpy.mockRestore();
   });
 
   it('supports dark and light themes', async () => {

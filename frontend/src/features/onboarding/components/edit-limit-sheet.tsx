@@ -75,8 +75,9 @@ function EditLimitSheetBody({ app, onSave }: SheetBodyProps) {
       <View style={{ gap: 6 }}>
         <AppText variant="title">Batas {app.label}</AppText>
         <AppText variant="body" tone="muted">
-          Rata-ratamu {formatDuration(app.averageMinutes)} sehari. Mulai dari yang
-          realistis dulu.
+          {app.averageMinutes > 0
+            ? `Rata-ratamu ${formatDuration(app.averageMinutes)} sehari. Mulai dari yang realistis dulu.`
+            : 'Belum terpakai minggu ini. Pilih batas harian yang nyaman buatmu.'}
         </AppText>
       </View>
 

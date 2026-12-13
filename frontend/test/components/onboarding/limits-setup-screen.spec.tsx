@@ -1,10 +1,21 @@
 import { fireEvent, waitFor } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { useSessionStore } from '@/features/auth/session.store';
 import { resetTokenCache, saveTokens } from '@/features/auth/token-storage';
 import { LimitsSetupScreen } from '@/features/onboarding/screens/limits-setup-screen';
+import * as usageStatsModule from '@/modules/usage-stats';
 import { DARK_COLORS, LIGHT_COLORS } from '@/theme/tokens';
 import { renderWithProviders } from '../../helpers/render-with-providers';
+
+jest.mock('@/modules/usage-stats', () => ({
+  isUsageStatsModuleAvailable: jest.fn(() => false),
+  hasUsageAccess: jest.fn(async () => false),
+  openUsageAccessSettings: jest.fn(async () => false),
+  getAppUsageAverages: jest.fn(async () => []),
+  getTodayUsage: jest.fn(async () => []),
+}));
+
+const mockedUsageStats = jest.mocked(usageStatsModule);
 
 function mockJsonResponse(status: number, body: unknown): Response {
   const response = {
@@ -17,6 +28,7 @@ function mockJsonResponse(status: number, body: unknown): Response {
 
 describe('LimitsSetupScreen', () => {
   const originalFetch = globalThis.fetch;
+  const originalOS = Platform.OS;
 
   beforeEach(async () => {
     resetTokenCache();
@@ -31,11 +43,18 @@ describe('LimitsSetupScreen', () => {
         remainingHours: 270280,
       },
     });
+    mockedUsageStats.isUsageStatsModuleAvailable.mockReturnValue(false);
+    mockedUsageStats.hasUsageAccess.mockResolvedValue(false);
+    mockedUsageStats.getAppUsageAverages.mockResolvedValue([]);
     jest.clearAllMocks();
   });
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
+    Object.defineProperty(Platform, 'OS', {
+      configurable: true,
+      value: originalOS,
+    });
   });
 
   it('toggles apps, edits limits via bottom sheet, and saves via POST /api/apps', async () => {
@@ -106,6 +125,90 @@ describe('LimitsSetupScreen', () => {
     expect(submittedBody.apps[0]).toMatchObject({
       packageName: 'com.zhiliaoapp.musically',
       limitMinutes: 60,
+    });
+  });
+
+  it('loads real Android installed apps with native icons and submits real package names', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+    mockedUsageStats.isUsageStatsModuleAvailable.mockReturnValue(true);
+    mockedUsageStats.hasUsageAccess.mockResolvedValue(true);
+    mockedUsageStats.getAppUsageAverages.mockResolvedValue([
+      {
+        packageName: 'com.whatsapp',
+        label: 'WhatsApp',
+        averageMinutes: 90,
+        iconUri: 'data:image/png;base64,AAAA',
+      },
+      {
+        packageName: 'com.spotify.music',
+        label: 'Spotify',
+        averageMinutes: 0,
+        iconUri: null,
+      },
+    ]);
+
+    const fetchMock = jest.fn().mockResolvedValueOnce(
+      mockJsonResponse(201, {
+        status: 'success',
+        data: [
+          {
+            id: '1',
+            packageName: 'com.whatsapp',
+            label: 'WhatsApp',
+            limitMinutes: 55,
+            isActive: true,
+          },
+        ],
+        message: 'Apps added',
+      }),
+    );
+    globalThis.fetch = fetchMock as typeof fetch;
+
+    const { getByTestId, getByText, queryByTestId } = await renderWithProviders(
+      <LimitsSetupScreen onBack={jest.fn()} />,
+    );
+
+    await waitFor(() => {
+      expect(getByText('WhatsApp')).toBeTruthy();
+      expect(getByText('Spotify')).toBeTruthy();
+    });
+
+    expect(getByTestId('app-icon-image-com.whatsapp')).toBeTruthy();
+    expect(getByText('Rata-rata 1j 30m sehari')).toBeTruthy();
+    expect(getByText('Belum dipakai minggu ini')).toBeTruthy();
+    expect(queryByTestId('limits-fallback-notice')).toBeNull();
+    expect(getByText('Simpan 1 batas')).toBeTruthy();
+
+    await fireEvent.press(getByTestId('limits-submit-button'));
+
+    await waitFor(() => {
+      expect(useSessionStore.getState().status).toBe('ready');
+    });
+
+    const submittedBody = JSON.parse(
+      String((fetchMock.mock.calls[0]?.[1] as RequestInit).body),
+    ) as { apps: Array<{ packageName: string; label: string; limitMinutes: number }> };
+    expect(submittedBody.apps).toEqual([
+      {
+        packageName: 'com.whatsapp',
+        label: 'WhatsApp',
+        limitMinutes: 55,
+      },
+    ]);
+  });
+
+  it('shows honest fallback notice on Android when Usage Access is not granted', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+    mockedUsageStats.isUsageStatsModuleAvailable.mockReturnValue(true);
+    mockedUsageStats.hasUsageAccess.mockResolvedValue(false);
+
+    const { getByTestId, getByText } = await renderWithProviders(
+      <LimitsSetupScreen onBack={jest.fn()} />,
+    );
+
+    await waitFor(() => {
+      expect(getByTestId('limits-fallback-notice')).toBeTruthy();
+      expect(getByText('TikTok')).toBeTruthy();
     });
   });
 

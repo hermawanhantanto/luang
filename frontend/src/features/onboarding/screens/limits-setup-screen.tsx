@@ -1,21 +1,26 @@
-import { WarningCircleIcon } from 'phosphor-react-native';
+import { InfoIcon, WarningCircleIcon } from 'phosphor-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { AppText } from '@/components/ui/text';
 import { AuthScreenLayout } from '@/features/auth/components/auth-screen-layout';
+import { RADII } from '@/theme/tokens';
 import { useThemeColors } from '@/theme/use-theme-colors';
 import { AppLimitRow } from '../components/app-limit-row';
+import { AppLimitSkeletonList } from '../components/app-limit-skeleton-list';
 import { EditLimitSheet } from '../components/edit-limit-sheet';
-import {
-  DEFAULT_ONBOARDING_APPS,
-  type OnboardingAppCandidate,
-} from '../default-apps';
+import type { OnboardingAppCandidate } from '../default-apps';
 import { createAppsSchema } from '../schemas';
+import { useOnboardingAppsQuery } from '../use-onboarding-apps';
 import {
   getSaveAppLimitsErrorMessage,
   useSaveAppLimitsMutation,
 } from '../use-save-app-limits';
+
+type AppUserOverride = {
+  enabled?: boolean;
+  limitMinutes?: number;
+};
 
 /** Props for the Batas aplikasi onboarding screen. */
 export type LimitsSetupScreenProps = {
@@ -26,13 +31,36 @@ export type LimitsSetupScreenProps = {
 /** Final onboarding step letting users pick apps and daily limits via POST /api/apps. */
 export function LimitsSetupScreen({
   onBack,
-  initialApps = DEFAULT_ONBOARDING_APPS,
+  initialApps,
 }: LimitsSetupScreenProps) {
   const colors = useThemeColors();
   const saveLimitsMutation = useSaveAppLimitsMutation();
-  const [apps, setApps] = useState<OnboardingAppCandidate[]>(initialApps);
+  const onboardingAppsQuery = useOnboardingAppsQuery(initialApps === undefined);
+  const [overrides, setOverrides] = useState<Record<string, AppUserOverride>>(
+    {},
+  );
   const [editingAppId, setEditingAppId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  const isLoadingApps =
+    initialApps === undefined && onboardingAppsQuery.isLoading;
+  const baseApps = initialApps ?? onboardingAppsQuery.data?.apps ?? [];
+  const showingAndroidFallback =
+    initialApps === undefined &&
+    Platform.OS === 'android' &&
+    onboardingAppsQuery.data?.source === 'fallback';
+
+  const apps = baseApps.map((app) => {
+    const override = overrides[app.id];
+    if (!override) {
+      return app;
+    }
+    return {
+      ...app,
+      enabled: override.enabled ?? app.enabled,
+      limitMinutes: override.limitMinutes ?? app.limitMinutes,
+    };
+  });
 
   const selectedApps = apps.filter((app) => app.enabled);
   const selectedCount = selectedApps.length;
@@ -41,20 +69,18 @@ export function LimitsSetupScreen({
 
   const handleToggle = (appId: string, enabled: boolean) => {
     setSubmitError(null);
-    setApps((current) =>
-      current.map((item) =>
-        item.id === appId ? { ...item, enabled } : item,
-      ),
-    );
+    setOverrides((current) => ({
+      ...current,
+      [appId]: { ...current[appId], enabled },
+    }));
   };
 
   const handleSaveEditedLimit = (appId: string, limitMinutes: number) => {
     setSubmitError(null);
-    setApps((current) =>
-      current.map((item) =>
-        item.id === appId ? { ...item, limitMinutes } : item,
-      ),
-    );
+    setOverrides((current) => ({
+      ...current,
+      [appId]: { ...current[appId], limitMinutes },
+    }));
     setEditingAppId(null);
   };
 
@@ -85,8 +111,11 @@ export function LimitsSetupScreen({
     });
   };
 
-  const buttonLabel =
-    selectedCount > 0 ? `Simpan ${selectedCount} batas` : 'Pilih minimal 1 aplikasi';
+  const buttonLabel = isLoadingApps
+    ? 'Memuat aplikasi...'
+    : selectedCount > 0
+      ? `Simpan ${selectedCount} batas`
+      : 'Pilih minimal 1 aplikasi';
 
   return (
     <AuthScreenLayout
@@ -116,6 +145,7 @@ export function LimitsSetupScreen({
             loadingLabel="Menyimpan batas..."
             variant={selectedCount > 0 || isSubmitting ? 'primary' : 'tonal'}
             loading={isSubmitting}
+            disabled={isLoadingApps}
             onPress={handleSubmit}
           />
         </View>
@@ -131,17 +161,41 @@ export function LimitsSetupScreen({
         </AppText>
       </View>
 
-      <View style={{ gap: 10 }}>
-        {apps.map((app) => (
-          <AppLimitRow
-            key={app.id}
-            app={app}
-            disabled={isSubmitting}
-            onToggle={handleToggle}
-            onEditLimit={(appId) => setEditingAppId(appId)}
-          />
-        ))}
-      </View>
+      {showingAndroidFallback ? (
+        <View
+          testID="limits-fallback-notice"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            gap: 10,
+            padding: 14,
+            borderRadius: RADII.md,
+            backgroundColor: colors.surface2,
+          }}
+        >
+          <InfoIcon size={20} weight="fill" color={colors.textMuted} />
+          <AppText variant="footnote" tone="muted" style={{ flex: 1 }}>
+            Akses penggunaan belum aktif, jadi daftar ini masih contoh. Kamu tetap bisa
+            pilih dan ubah batasnya.
+          </AppText>
+        </View>
+      ) : null}
+
+      {isLoadingApps ? (
+        <AppLimitSkeletonList />
+      ) : (
+        <View style={{ gap: 10 }}>
+          {apps.map((app) => (
+            <AppLimitRow
+              key={app.id}
+              app={app}
+              disabled={isSubmitting}
+              onToggle={handleToggle}
+              onEditLimit={(appId) => setEditingAppId(appId)}
+            />
+          ))}
+        </View>
+      )}
 
       <EditLimitSheet
         app={editingApp}

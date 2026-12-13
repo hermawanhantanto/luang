@@ -1,5 +1,5 @@
 import { CaretDownIcon } from 'phosphor-react-native';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { ToggleSwitch } from '@/components/ui/switch';
 import { AppText } from '@/components/ui/text';
 import { formatDuration } from '@/lib/format';
@@ -15,6 +15,39 @@ export type AppLimitRowProps = {
   onEditLimit: (appId: string) => void;
 };
 
+function AppIconTile({ app }: { app: OnboardingAppCandidate }) {
+  const { colors } = useTheme();
+  const IconComponent = app.icon;
+  const fallbackInitial = app.label.trim().charAt(0).toUpperCase() || '?';
+
+  return (
+    <View
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: RADII.sm,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.surface2,
+        overflow: 'hidden',
+      }}
+    >
+      {app.iconUri ? (
+        <Image
+          testID={`app-icon-image-${app.id}`}
+          source={{ uri: app.iconUri }}
+          accessibilityIgnoresInvertColors
+          style={{ width: 28, height: 28, borderRadius: 6 }}
+        />
+      ) : IconComponent ? (
+        <IconComponent size={22} weight="fill" color={colors.text} />
+      ) : (
+        <AppText variant="callout">{fallbackInitial}</AppText>
+      )}
+    </View>
+  );
+}
+
 /** Displays one app with its 7-day average, editable limit pill, and toggle switch. */
 export function AppLimitRow({
   app,
@@ -24,8 +57,10 @@ export function AppLimitRow({
 }: AppLimitRowProps) {
   const { colors, scheme } = useTheme();
   const isDark = scheme === 'dark';
-  const IconComponent = app.icon;
-  const averageText = `Rata-rata ${formatDuration(app.averageMinutes)} sehari`;
+  const averageText =
+    app.averageMinutes > 0
+      ? `Rata-rata ${formatDuration(app.averageMinutes)} sehari`
+      : 'Belum dipakai minggu ini';
 
   return (
     <View
@@ -42,18 +77,7 @@ export function AppLimitRow({
         borderColor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'transparent',
       }}
     >
-      <View
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: RADII.sm,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors.surface2,
-        }}
-      >
-        <IconComponent size={22} weight="fill" color={colors.text} />
-      </View>
+      <AppIconTile app={app} />
 
       <View style={{ flex: 1, gap: 2 }}>
         <AppText variant="callout" numberOfLines={1}>
