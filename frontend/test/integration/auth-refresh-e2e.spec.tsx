@@ -63,7 +63,13 @@ describe('Auth refresh interceptor end-to-end flows', () => {
         if (headers.Authorization === 'Bearer fresh-access-token') {
           return mockJsonResponse(200, {
             status: 'success',
-            data: { name: 'Dimas', email: 'dimas@example.com' },
+            data: {
+              name: 'Dimas',
+              email: 'dimas@example.com',
+              dateOfBirth: '2001-03-14',
+              gender: 'MALE',
+              remainingHours: 270280,
+            },
             message: 'Success',
           });
         }

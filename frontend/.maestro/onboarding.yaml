@@ -1,0 +1,39 @@
+appId: com.luang.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Waktumu itu saldo."
+- tapOn: "Masuk"
+- tapOn:
+    id: "signin-email-input"
+- inputText: "dimas.onboarding@example.com"
+- tapOn:
+    id: "signin-password-input"
+- inputText: "Waktuku2026!"
+- tapOn:
+    id: "signin-submit-button"
+- assertVisible: "Kapan kamu lahir?"
+- tapOn:
+    id: "dob-day-input"
+- inputText: "14"
+- tapOn:
+    id: "dob-month-input"
+- inputText: "03"
+- tapOn:
+    id: "dob-year-input"
+- inputText: "2001"
+- tapOn: "Laki-laki"
+- tapOn:
+    id: "life-setup-submit-button"
+- assertVisible: "Sisa waktu sadarmu"
+- tapOn:
+    id: "reveal-continue-button"
+- assertVisible: "Biar Luang bisa bantu"
+- tapOn:
+    id: "permission-allow-usage"
+- tapOn:
+    id: "permissions-continue-button"
+- assertVisible: "Aplikasi mana yang mau dibatasi?"
+- tapOn:
+    id: "limits-submit-button"
+- assertVisible: "Halo, Dimas"
