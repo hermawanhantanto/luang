@@ -1,23 +1,23 @@
 import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppBar } from '@/components/ui/app-bar';
-import { AppText } from '@/components/ui/text';
-import { useThemeColors } from '@/theme/use-theme-colors';
+import { SignUpScreen } from '@/features/auth/screens/sign-up-screen';
 
-/** Placeholder sign-up route replaced in the sign-up task. */
+/** Thin route wrapper for Buat akun. */
 export default function SignUpRoute() {
-  const colors = useThemeColors();
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/');
+  };
 
-  return (
-    <SafeAreaView
-      testID="signup-placeholder"
-      edges={['top', 'bottom']}
-      style={{ flex: 1, backgroundColor: colors.background }}
-    >
-      <AppBar title="Langkah 2 dari 4" quietTitle onBack={() => router.back()} />
-      <AppText variant="title" style={{ paddingHorizontal: 16 }}>
-        Simpan sisa waktumu
-      </AppText>
-    </SafeAreaView>
-  );
+  const handleGoToSignIn = (email?: string) => {
+    if (email) {
+      router.replace({ pathname: '/sign-in', params: { email } });
+      return;
+    }
+    router.replace('/sign-in');
+  };
+
+  return <SignUpScreen onBack={handleBack} onGoToSignIn={handleGoToSignIn} />;
 }
