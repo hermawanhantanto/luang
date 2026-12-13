@@ -1,0 +1,15 @@
+appId: com.luang.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Mutasi waktu · Kamis"
+- assertVisible: "Waktumu itu saldo."
+- assertVisible: "Mulai"
+- assertVisible: "Masuk"
+- tapOn: "Masuk"
+- assertVisible: "Masuk ke Luang"
+- tapOn:
+    id: "appbar-back-button"
+- assertVisible: "Waktumu itu saldo."
+- tapOn: "Mulai"
+- assertVisible: "Simpan sisa waktumu"
