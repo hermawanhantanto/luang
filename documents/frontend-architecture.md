@@ -158,17 +158,6 @@ PostgreSQL on the backend is the only app data store (no local database on the p
 - **Form state (React Hook Form + Zod):** sign-up, sign-in, life setup, add/edit activity, limit edit and target age. Uncontrolled inputs avoid screen-wide re-renders per keystroke.
 - **Device storage:** `expo-secure-store` for auth tokens; `kv-storage` (`expo-sqlite/kv-store`) only for tiny non-sensitive device flags (`hideBalanceByDefault`, unsent voice audio URI until review is saved).
 
-### Avoiding `useEffect`
-
-`useEffect` is reserved strictly for synchronizing with external native/OS systems — app-root listeners (`AppState`, `expo-network`, `expo-notifications`, `expo-speech-recognition`) and the single app-root session bootstrap. Never use `useEffect` for:
-
-- **Data fetching** → use TanStack Query (`useQuery`).
-- **Auth or onboarding redirects** → use `<Stack.Protected guard={...}>` in `src/app/_layout.tsx`.
-- **Derived values** (e.g., starred counts, completion checks) → compute directly during render.
-- **Reactions to user actions** (closing a sheet, showing a toast, navigating) → run inside event handlers or `useMutation` `onSuccess`/`onError` callbacks.
-- **Resetting state when an item changes** → pass a `key` prop or derive from a stored ID during render.
-- **Mirroring server state into Zustand** → read from TanStack Query directly (use `select` to subscribe to a single field).
-
 ### Performance and cache rules
 
 - **Optimistic updates:** high-frequency actions (ticking/unticking an activity, starring) update the TanStack Query cache immediately inside `onMutate` (cancelling in-flight refetches and snapshotting previous data), roll back on `onError`, and reconcile on `onSettled`.
