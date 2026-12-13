@@ -1,0 +1,48 @@
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: ['./src/**/*.{js,jsx,ts,tsx}'],
+  presets: [require('nativewind/preset')],
+  theme: {
+    extend: {
+      colors: {
+        background: 'var(--color-background)',
+        surface: 'var(--color-surface)',
+        'surface-2': 'var(--color-surface-2)',
+        border: 'var(--color-border)',
+        control: 'var(--color-control)',
+        text: 'var(--color-text)',
+        'text-muted': 'var(--color-text-muted)',
+        primary: 'var(--color-primary)',
+        'on-primary': 'var(--color-on-primary)',
+        'primary-soft': 'var(--color-primary-soft)',
+        'primary-ink': 'var(--color-primary-ink)',
+        hero: 'var(--color-hero)',
+        'on-hero': 'var(--color-on-hero)',
+        'hero-muted': 'var(--color-hero-muted)',
+        safe: 'var(--color-safe)',
+        warn: 'var(--color-warn)',
+        over: 'var(--color-over)',
+        screen: 'var(--color-screen)',
+        freeze: 'var(--color-freeze)',
+        'freeze-soft': 'var(--color-freeze-soft)',
+        danger: 'var(--color-danger)',
+      },
+      borderRadius: {
+        xs: '4px',
+        sm: '12px',
+        md: '20px',
+        lg: '28px',
+        pill: '999px',
+      },
+      fontFamily: {
+        'display-bold': ['SchibstedGrotesk_700Bold'],
+        'display-extrabold': ['SchibstedGrotesk_800ExtraBold'],
+        body: ['PlusJakartaSans_400Regular'],
+        'body-medium': ['PlusJakartaSans_500Medium'],
+        'body-semibold': ['PlusJakartaSans_600SemiBold'],
+        'body-bold': ['PlusJakartaSans_700Bold'],
+      },
+    },
+  },
+  plugins: [],
+};
