@@ -19,7 +19,7 @@ export type SignUpScreenProps = {
   onGoToSignIn: (email?: string) => void;
 };
 
-/** Account-creation screen integrated with POST /api/sign-up and immediate sign-in. */
+/** Account-creation screen integrated with POST /api/sign-up; navigates to Sign-in on success. */
 export function SignUpScreen({ onBack, onGoToSignIn }: SignUpScreenProps) {
   const awakeHours = useOnboardingDraftStore((state) => state.awakeHours);
   const showToast = useToastStore((state) => state.showToast);
@@ -53,11 +53,9 @@ export function SignUpScreen({ onBack, onGoToSignIn }: SignUpScreenProps) {
   const submitForm = handleSubmit((values) => {
     setEmailTakenConflict(false);
     signUpMutation.mutate(values, {
-      onSuccess: (outcome) => {
-        if (!outcome.signedIn) {
-          showToast('Akun berhasil dibuat. Silakan masuk dengan emailmu.');
-          onGoToSignIn(outcome.user.email);
-        }
+      onSuccess: (user) => {
+        showToast('Akun berhasil dibuat. Silakan masuk dengan emailmu.');
+        onGoToSignIn(user.email);
       },
       onError: (error) => {
         const mapped = mapSignUpError(error);

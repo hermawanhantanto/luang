@@ -1,7 +1,8 @@
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { renderRouter, screen } from 'expo-router/testing-library';
 import { useSessionStore } from '@/features/auth/session.store';
 import { resetTokenCache } from '@/features/auth/token-storage';
+import { useToastStore } from '@/lib/toast.store';
 
 function mockJsonResponse(status: number, body: unknown): Response {
   const response = {
@@ -21,12 +22,15 @@ describe('Sign-up end-to-end navigation flow', () => {
     jest.clearAllMocks();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     globalThis.fetch = originalFetch;
+    await act(async () => {
+      useToastStore.getState().hideToast();
+    });
   });
 
   it(
-    'navigates Welcome -> Sign-up -> authenticated Home on successful registration',
+    'navigates Welcome -> Sign-up -> Sign-in (email pre-filled) -> Home after sign-in',
     async () => {
       globalThis.fetch = jest
         .fn()
@@ -42,6 +46,13 @@ describe('Sign-up end-to-end navigation flow', () => {
             status: 'success',
             data: { accessToken: 'access-new', refreshToken: 'refresh-new' },
             message: 'Successfully signed in',
+          }),
+        )
+        .mockResolvedValueOnce(
+          mockJsonResponse(200, {
+            status: 'success',
+            data: { name: 'Dimas', email: 'dimas@example.com' },
+            message: 'Success',
           }),
         ) as typeof fetch;
 
@@ -66,6 +77,20 @@ describe('Sign-up end-to-end navigation flow', () => {
         'Waktuku2026!',
       );
       await fireEvent.press(screen.getByTestId('signup-submit-button'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('signin-screen')).toBeTruthy();
+        expect(screen.getByTestId('signin-email-input').props.value).toBe(
+          'dimas@example.com',
+        );
+      });
+      expect(useSessionStore.getState().status).toBe('unauthenticated');
+
+      await fireEvent.changeText(
+        screen.getByTestId('signin-password-input'),
+        'Waktuku2026!',
+      );
+      await fireEvent.press(screen.getByTestId('signin-submit-button'));
 
       await waitFor(() => {
         expect(screen.getByTestId('home-screen')).toBeTruthy();

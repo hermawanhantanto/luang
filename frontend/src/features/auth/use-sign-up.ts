@@ -1,9 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
-import { useOnboardingDraftStore } from '@/features/onboarding/draft.store';
 import { ApiError } from '@/lib/api-error';
-import { signUpAndSignIn, type SignUpOutcome } from './api';
+import { signUpRequest } from './api';
 import type { SignUpInput } from './schemas';
-import { useSessionStore } from './session.store';
+import type { AuthUser } from './types';
 
 /** Structured feedback mapped from a failed sign-up request. */
 export type SignUpErrorFeedback = {
@@ -41,21 +40,12 @@ export function mapSignUpError(error: unknown): SignUpErrorFeedback {
   return fallback;
 }
 
-/** Mutation hook executing sign-up and promoting the session when auto sign-in succeeds. */
+/** Mutation hook executing POST /api/sign-up without creating a session. */
 export function useSignUpMutation() {
-  const setAuthenticated = useSessionStore((state) => state.setAuthenticated);
-  const resetDraft = useOnboardingDraftStore((state) => state.resetDraft);
-
-  const mutation = useMutation<SignUpOutcome, unknown, SignUpInput>({
+  const mutation = useMutation<AuthUser, unknown, SignUpInput>({
     mutationFn: async (input: SignUpInput) => {
-      const outcome = await signUpAndSignIn(input);
-      return outcome;
-    },
-    onSuccess: (outcome) => {
-      if (outcome.signedIn) {
-        resetDraft();
-        setAuthenticated(outcome.user);
-      }
+      const user = await signUpRequest(input);
+      return user;
     },
   });
 

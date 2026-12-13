@@ -75,25 +75,17 @@ describe('SignUpScreen', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('creates an account, shows loading label, and authenticates the session', async () => {
+  it('creates an account, shows loading label, then navigates to Sign-in without authenticating', async () => {
     let resolveSignUp!: (value: Response) => void;
     const signUpPromise = new Promise<Response>((resolve) => {
       resolveSignUp = resolve;
     });
 
-    globalThis.fetch = jest
-      .fn()
-      .mockReturnValueOnce(signUpPromise)
-      .mockResolvedValueOnce(
-        mockJsonResponse(200, {
-          status: 'success',
-          data: { accessToken: 'access-new', refreshToken: 'refresh-new' },
-          message: 'Successfully signed in',
-        }),
-      ) as typeof fetch;
+    const onGoToSignIn = jest.fn();
+    globalThis.fetch = jest.fn().mockReturnValueOnce(signUpPromise) as typeof fetch;
 
     const { getByTestId, getByText } = await renderWithProviders(
-      <SignUpScreen onBack={jest.fn()} onGoToSignIn={jest.fn()} />,
+      <SignUpScreen onBack={jest.fn()} onGoToSignIn={onGoToSignIn} />,
     );
 
     await fireEvent.changeText(getByTestId('signup-name-input'), 'Dimas');
@@ -114,11 +106,12 @@ describe('SignUpScreen', () => {
     );
 
     await waitFor(() => {
-      expect(useSessionStore.getState()).toMatchObject({
-        status: 'ready',
-        user: { name: 'Dimas', email: 'dimas@example.com' },
-      });
+      expect(onGoToSignIn).toHaveBeenCalledWith('dimas@example.com');
+      expect(
+        getByText('Akun berhasil dibuat. Silakan masuk dengan emailmu.'),
+      ).toBeTruthy();
     });
+    expect(useSessionStore.getState().status).toBe('unauthenticated');
   });
 
   it('shows Masuk saja action on 409 email conflict and forwards email to Sign-in', async () => {
@@ -147,36 +140,6 @@ describe('SignUpScreen', () => {
 
     await fireEvent.press(getByTestId('signup-email-taken-signin-link'));
     expect(onGoToSignIn).toHaveBeenCalledWith('dimas@example.com');
-  });
-
-  it('redirects to Sign-in with toast when sign-up succeeds but auto sign-in fails', async () => {
-    const onGoToSignIn = jest.fn();
-    globalThis.fetch = jest
-      .fn()
-      .mockResolvedValueOnce(
-        mockJsonResponse(201, {
-          status: 'success',
-          data: { name: 'Dimas', email: 'dimas@example.com' },
-          message: 'Successfully signed up',
-        }),
-      )
-      .mockRejectedValueOnce(new TypeError('Offline')) as typeof fetch;
-
-    const { getByTestId, getByText } = await renderWithProviders(
-      <SignUpScreen onBack={jest.fn()} onGoToSignIn={onGoToSignIn} />,
-    );
-
-    await fireEvent.changeText(getByTestId('signup-name-input'), 'Dimas');
-    await fireEvent.changeText(getByTestId('signup-email-input'), 'dimas@example.com');
-    await fireEvent.changeText(getByTestId('signup-password-input'), 'Waktuku2026!');
-    await fireEvent.press(getByTestId('signup-submit-button'));
-
-    await waitFor(() => {
-      expect(onGoToSignIn).toHaveBeenCalledWith('dimas@example.com');
-      expect(
-        getByText('Akun berhasil dibuat. Silakan masuk dengan emailmu.'),
-      ).toBeTruthy();
-    });
   });
 
   it('supports dark and light theme palettes', async () => {

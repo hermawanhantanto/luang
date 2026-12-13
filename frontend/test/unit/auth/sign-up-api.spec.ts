@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import { signUpAndSignIn } from '@/features/auth/api';
+import { signUpRequest } from '@/features/auth/api';
 import { getCachedTokens, resetTokenCache } from '@/features/auth/token-storage';
 import { mapSignUpError } from '@/features/auth/use-sign-up';
 import { ApiError } from '@/lib/api-error';
@@ -13,7 +13,7 @@ function mockJsonResponse(status: number, body: unknown): Response {
   return response;
 }
 
-describe('signUpAndSignIn', () => {
+describe('signUpRequest', () => {
   const originalFetch = globalThis.fetch;
 
   beforeEach(() => {
@@ -25,43 +25,29 @@ describe('signUpAndSignIn', () => {
     globalThis.fetch = originalFetch;
   });
 
-  it('registers the user, signs in immediately, and saves tokens', async () => {
-    const fetchMock = jest
-      .fn()
-      .mockResolvedValueOnce(
-        mockJsonResponse(201, {
-          status: 'success',
-          data: { name: 'Dimas', email: 'dimas@example.com' },
-          message: 'Successfully signed up',
-        }),
-      )
-      .mockResolvedValueOnce(
-        mockJsonResponse(200, {
-          status: 'success',
-          data: { accessToken: 'access-new', refreshToken: 'refresh-new' },
-          message: 'Successfully signed in',
-        }),
-      );
+  it('registers the user without signing in or saving tokens', async () => {
+    const fetchMock = jest.fn().mockResolvedValueOnce(
+      mockJsonResponse(201, {
+        status: 'success',
+        data: { name: 'Dimas', email: 'dimas@example.com' },
+        message: 'Successfully signed up',
+      }),
+    );
     globalThis.fetch = fetchMock as typeof fetch;
 
-    const outcome = await signUpAndSignIn({
+    const user = await signUpRequest({
       name: 'Dimas',
       email: 'dimas@example.com',
       password: 'Waktuku2026!',
     });
 
-    expect(outcome).toEqual({
-      user: { name: 'Dimas', email: 'dimas@example.com' },
-      signedIn: true,
-    });
-    expect(getCachedTokens()).toEqual({
-      accessToken: 'access-new',
-      refreshToken: 'refresh-new',
-    });
-    expect(SecureStore.setItemAsync).toHaveBeenCalledTimes(2);
+    expect(user).toEqual({ name: 'Dimas', email: 'dimas@example.com' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(getCachedTokens()).toBeNull();
+    expect(SecureStore.setItemAsync).not.toHaveBeenCalled();
   });
 
-  it('throws 409 conflict without attempting sign-in when email is taken', async () => {
+  it('throws 409 conflict when email is already registered', async () => {
     const fetchMock = jest.fn().mockResolvedValueOnce(
       mockJsonResponse(409, {
         status: 'error',
@@ -72,7 +58,7 @@ describe('signUpAndSignIn', () => {
     globalThis.fetch = fetchMock as typeof fetch;
 
     await expect(
-      signUpAndSignIn({
+      signUpRequest({
         name: 'Dimas',
         email: 'dimas@example.com',
         password: 'Waktuku2026!',
@@ -86,29 +72,21 @@ describe('signUpAndSignIn', () => {
     expect(getCachedTokens()).toBeNull();
   });
 
-  it('returns signedIn: false if account creation succeeded but auto sign-in failed', async () => {
+  it('throws a network ApiError when offline', async () => {
     globalThis.fetch = jest
       .fn()
-      .mockResolvedValueOnce(
-        mockJsonResponse(201, {
-          status: 'success',
-          data: { name: 'Dimas', email: 'dimas@example.com' },
-          message: 'Successfully signed up',
-        }),
-      )
       .mockRejectedValueOnce(new TypeError('Network failed')) as typeof fetch;
 
-    const outcome = await signUpAndSignIn({
-      name: 'Dimas',
-      email: 'dimas@example.com',
-      password: 'Waktuku2026!',
+    await expect(
+      signUpRequest({
+        name: 'Dimas',
+        email: 'dimas@example.com',
+        password: 'Waktuku2026!',
+      }),
+    ).rejects.toMatchObject({
+      status: 0,
+      isNetworkError: true,
     });
-
-    expect(outcome).toEqual({
-      user: { name: 'Dimas', email: 'dimas@example.com' },
-      signedIn: false,
-    });
-    expect(getCachedTokens()).toBeNull();
   });
 
   it('maps 409, network, and generic errors cleanly', () => {

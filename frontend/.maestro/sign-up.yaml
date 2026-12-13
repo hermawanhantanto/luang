@@ -17,4 +17,5 @@ appId: com.luang.app
 - inputText: "Waktuku2026!"
 - tapOn:
     id: "signup-submit-button"
-- assertVisible: "Halo, Dimas"
+- assertVisible: "Masuk ke Luang"
+- assertVisible: "dimas.baru@example.com"
