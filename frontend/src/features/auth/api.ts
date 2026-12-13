@@ -27,6 +27,17 @@ export async function signInRequest(input: SignInInput): Promise<TokenPair> {
   return tokens;
 }
 
+/** Calls POST /api/refresh-token with an explicit refresh token. */
+export async function refreshTokenRequest(
+  refreshToken: string,
+): Promise<TokenPair> {
+  const tokens = await apiRequest<TokenPair>('/refresh-token', {
+    method: 'POST',
+    body: { refreshToken },
+  });
+  return tokens;
+}
+
 /** Calls GET /api/me using the active access token. */
 export async function fetchCurrentUserRequest(): Promise<AuthUser> {
   const user = await apiRequest<AuthUser>('/me', {
