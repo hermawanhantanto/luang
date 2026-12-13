@@ -12,12 +12,14 @@ import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { subscribeQueryRuntimeListeners } from '@/lib/query-client';
+import { fetchCurrentUserRequest } from './api';
 import { useSessionStore } from './session.store';
-import { loadTokens } from './token-storage';
+import { clearTokens, loadTokens } from './token-storage';
 
 /** Boots fonts, OS network/focus listeners, and initial session state once at app root. */
 export function useBootstrapSession(): boolean {
   const status = useSessionStore((state) => state.status);
+  const setAuthenticated = useSessionStore((state) => state.setAuthenticated);
   const setUnauthenticated = useSessionStore((state) => state.setUnauthenticated);
 
   const [fontsLoaded, fontError] = useFonts({
@@ -53,8 +55,12 @@ export function useBootstrapSession(): boolean {
           setUnauthenticated();
           return;
         }
-        setUnauthenticated();
+        const user = await fetchCurrentUserRequest();
+        if (!cancelled) {
+          setAuthenticated(user);
+        }
       } catch {
+        await clearTokens();
         if (!cancelled) {
           setUnauthenticated();
         }
@@ -66,7 +72,7 @@ export function useBootstrapSession(): boolean {
     return () => {
       cancelled = true;
     };
-  }, [status, setUnauthenticated]);
+  }, [status, setAuthenticated, setUnauthenticated]);
 
   const isReady = fontsReady && status !== 'loading';
 

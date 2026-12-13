@@ -1,0 +1,16 @@
+appId: com.luang.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Waktumu itu saldo."
+- tapOn: "Masuk"
+- assertVisible: "Masuk ke Luang"
+- tapOn:
+    id: "signin-email-input"
+- inputText: "dimas@example.com"
+- tapOn:
+    id: "signin-password-input"
+- inputText: "Password1!"
+- tapOn:
+    id: "signin-submit-button"
+- assertVisible: "Halo,"

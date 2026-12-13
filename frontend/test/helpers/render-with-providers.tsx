@@ -1,12 +1,21 @@
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, type RenderOptions } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastHost } from '@/components/ui/toast-host';
-import { createQueryClient } from '@/lib/query-client';
 import { useThemeStore } from '@/theme/theme.store';
 import { ThemeProvider } from '@/theme/theme-provider';
 import type { ThemePreference } from '@/theme/tokens';
+
+function createTestQueryClient(): QueryClient {
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { retry: false, gcTime: Infinity },
+    },
+  });
+  return client;
+}
 
 type ProviderOptions = RenderOptions & {
   queryClient?: QueryClient;
@@ -17,7 +26,7 @@ type ProviderOptions = RenderOptions & {
 export async function renderWithProviders(
   ui: ReactElement,
   {
-    queryClient = createQueryClient(),
+    queryClient = createTestQueryClient(),
     themePreference = 'system',
     ...options
   }: ProviderOptions = {},

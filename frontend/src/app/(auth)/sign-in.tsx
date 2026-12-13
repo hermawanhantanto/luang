@@ -1,23 +1,25 @@
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { AppBar } from '@/components/ui/app-bar';
-import { AppText } from '@/components/ui/text';
-import { useThemeColors } from '@/theme/use-theme-colors';
+import { router, useLocalSearchParams } from 'expo-router';
+import { SignInScreen } from '@/features/auth/screens/sign-in-screen';
 
-/** Placeholder sign-in route replaced in the sign-in task. */
+/** Thin route wrapper for Masuk ke Luang. */
 export default function SignInRoute() {
-  const colors = useThemeColors();
+  const params = useLocalSearchParams<{ email?: string }>();
+  const initialEmail = typeof params.email === 'string' ? params.email : '';
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace('/');
+  };
 
   return (
-    <SafeAreaView
-      testID="signin-placeholder"
-      edges={['top', 'bottom']}
-      style={{ flex: 1, backgroundColor: colors.background }}
-    >
-      <AppBar onBack={() => router.back()} />
-      <AppText variant="title" style={{ paddingHorizontal: 16 }}>
-        Masuk ke Luang
-      </AppText>
-    </SafeAreaView>
+    <SignInScreen
+      key={initialEmail}
+      initialEmail={initialEmail}
+      onBack={handleBack}
+      onStartOver={() => router.replace('/sign-up')}
+    />
   );
 }
