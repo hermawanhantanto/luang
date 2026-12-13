@@ -24,7 +24,7 @@
 - **NestJS** (TypeScript)
   - Prisma as the ORM
   - nestjs-zod for request validation with shared Zod schemas
-  - Google sign-in, verified by Nest, which then issues its own JWT
+  - Email and password sign-in, after which Nest issues its own JWT
   - @nestjs/throttler for rate limiting
   - @nestjs/config for environment variables
   - Business rules on the server: 03:00 day close, streak and freeze, data priority rule

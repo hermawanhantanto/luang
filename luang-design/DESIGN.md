@@ -339,7 +339,9 @@ Radius: icon tiles, inputs and calendar cells 12; cards, rows, FAB and notificat
 - **Gap card.** Data priority rule: what the phone recorded vs what the user said, which one counts, said kindly.
 - **Mood picker.** Five Phosphor faces with words (Berat, Kurang, Biasa, Baik, Mantap). Selected = lime-soft.
 - **Calendar cell.** Kept = lime with date and mood face; freeze = blue snowflake; missed = plain; today = outlined; future = muted.
-- **Buttons.** Primary (lime), tonal, outline, ghost. 52 dp pill; small 40 dp. One primary per screen.
+- **Buttons.** Primary (lime), tonal, outline, ghost. 52 dp pill; small 40 dp. One primary per screen. Busy state keeps the size and swaps the label for a spinning `circle-notch` plus "Membuat akun..." / "Masuk...".
+- **Text field.** Label above, 52 dp input with radius 12, help text below. Error = danger border + `warning-circle` icon + a sentence that says what to do (it may hold a link, e.g. "Masuk saja"). Password fields get a 48 dp eye toggle on the right ("Tampilkan kata sandi" / "Sembunyikan kata sandi"); no confirm-password field.
+- **Saved-balance card.** Small ink card on Buat akun: lime hourglass, "Siap disimpan", the balance in lime. Ties the account ask to the number the user just saw.
 
 ## Motion
 
@@ -373,7 +375,8 @@ Durations: `15m`, `1j 30m`. Times: `06.45` (Indonesian dot). Numbers: `270.284`.
 ## UX patterns
 
 - **Navigation:** Material 3 navigation bar with 3 tabs (Beranda, Riwayat, Atur) and a contextual extended FAB.
-- **Onboarding and activation:** Welcome, birth date, reveal (aha in under 60 s), permissions, limits with real averages, first plan. Activation = first plan saved and first activity ticked on day one.
+- **Onboarding and activation:** Welcome, birth date, reveal (aha in under 60 s), create account, permissions, limits with real averages, first plan.
+- **Accounts:** email and password (matches the backend). The account is asked for after the reveal, never before. Returning users tap "Sudah punya akun? Masuk" on Welcome and land on Home after sign-in. Sign-in errors never say whether the email or the password was wrong, and keep the email filled. Keluar lives in Atur > Akun and goes back to Welcome; it is not styled as destructive. Activation = first plan saved and first activity ticked on day one.
 - **Loop:** Cue (morning reminder with a Rencanakan action) → Action (20 s voice plan, confirm) → Reward (one-tap tick, spend bar fills lime, "Hari ini beres", streak +1) → Investment (recurring activities, mood, journal, history).
 - **Finish line:** all stars done, limits safe, mood saved. Home shows "Hari ini beres" and hides the FAB.
 - **Notifications:** limit alerts at 50, 80 and 100% (same-app alerts replace each other), one morning and one night reminder at user times, one grace question per morning. No other notifications.
@@ -385,9 +388,11 @@ Durations: `15m`, `1j 30m`. Times: `06.45` (Indonesian dot). Numbers: `270.284`.
 
 | Screen | States | Purpose |
 |---|---|---|
-| Selamat datang | default | The idea, one action |
+| Selamat datang | default | The idea, one action, a quiet "Masuk" link for returning users |
 | Data diri | kosong, terisi, error | Birth date and optional gender |
 | Sisa waktu | default | The balance reveal (aha) |
+| Buat akun | kosong, terisi, email sudah terdaftar, kata sandi pendek, membuat akun | Name, email, password to keep the balance and history |
+| Masuk | kosong, terisi, salah email atau sandi, masuk | Returning user sign-in, straight to Home |
 | Izin | belum, diizinkan, ditolak | Usage, notifications, mic with reasons |
 | Batas aplikasi | pilih, ubah | Apps by real average, minutes |
 | Beranda | 13 states (siang, pagi, grace, tick, tambah, error, lewat batas, malam, mood, beres, disembunyikan, kembali, memuat) | Daily home |
@@ -396,7 +401,7 @@ Durations: `15m`, `1j 30m`. Times: `06.45` (Indonesian dot). Numbers: `270.284`.
 | Notifikasi | batas, pengingat, pertanyaan pagi | What Luang sends |
 | Riwayat | default, kosong, memuat | Month calendar |
 | Detail hari | default | 24-hour budget, plan vs real, journal |
-| Atur | default, target usia | Limits, thresholds, reminders, privacy |
+| Atur | default, target usia | Account and Keluar, limits, thresholds, reminders, privacy |
 
 ## Accessibility
 
@@ -422,6 +427,7 @@ Contrast as above in light and dark. Focus ring 3 dp `primary-ink`. Icon-only bu
 | Life number on Home | Hero with a hide toggle (user) | Eye toggle on the card and a setting to start hidden |
 | Permission order | Permissions before limits (designer, deviates from PRD order) | Limits screen shows real 7-day averages and suggests realistic limits |
 | Day view format | 24-hour budget, not a clock timeline (designer) | Activities are durations, so no fake times are shown |
+| When to ask for an account | After the reveal, before permissions (designer) | No account wall on Welcome; the saved-balance card gives the reason to sign up; onboarding counts 4 steps |
 
 ## Open questions
 
@@ -429,3 +435,5 @@ Contrast as above in light and dark. Focus ring 3 dp `primary-ink`. Icon-only bu
 2. Should Luang show the mic permission in onboarding at all, or only at first voice use? (Product owner)
 3. Is a home screen widget showing the balance and the worst limit in scope for v1? It is the strongest cue on Android. (Product owner)
 4. Exact sleep estimate method for the day view (phone idle window) needs engineering input.
+5. Password reset: "Lupa kata sandi?" is in the design, but the backend has no reset endpoint yet. Build email reset for v1, or hide the link until then? (Product owner, engineering)
+6. Sign in with Google: most Android users expect it and it removes the password step. Add it later next to email, or stay email-only? (Product owner)
