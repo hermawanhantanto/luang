@@ -15,15 +15,18 @@ void SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
   const status = useSessionStore((state) => state.status);
-  const isSignedIn = status === 'ready';
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!isSignedIn}>
+      <Stack.Protected guard={status === 'unauthenticated'}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
 
-      <Stack.Protected guard={isSignedIn}>
+      <Stack.Protected guard={status === 'setup'}>
+        <Stack.Screen name="(setup)" />
+      </Stack.Protected>
+
+      <Stack.Protected guard={status === 'ready'}>
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>
     </Stack>

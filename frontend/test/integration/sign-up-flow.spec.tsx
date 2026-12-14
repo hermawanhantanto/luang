@@ -51,7 +51,13 @@ describe('Sign-up end-to-end navigation flow', () => {
         .mockResolvedValueOnce(
           mockJsonResponse(200, {
             status: 'success',
-            data: { name: 'Dimas', email: 'dimas@example.com' },
+            data: {
+              name: 'Dimas',
+              email: 'dimas@example.com',
+              dateOfBirth: null,
+              gender: null,
+              remainingHours: null,
+            },
             message: 'Success',
           }),
         ) as typeof fetch;
@@ -93,8 +99,8 @@ describe('Sign-up end-to-end navigation flow', () => {
       await fireEvent.press(screen.getByTestId('signin-submit-button'));
 
       await waitFor(() => {
-        expect(screen.getByTestId('home-screen')).toBeTruthy();
-        expect(screen.getByText('Halo, Dimas')).toBeTruthy();
+        expect(screen.getByTestId('life-setup-screen')).toBeTruthy();
+        expect(screen.getByText('Kapan kamu lahir?')).toBeTruthy();
       });
     },
     30_000,

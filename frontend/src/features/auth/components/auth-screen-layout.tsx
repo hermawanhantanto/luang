@@ -8,7 +8,7 @@ import { useThemeColors } from '@/theme/use-theme-colors';
 export type AuthScreenLayoutProps = {
   testID?: string;
   stepTitle?: string;
-  onBack: () => void;
+  onBack?: () => void;
   children: ReactNode;
   footer: ReactNode;
 };

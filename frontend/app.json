@@ -12,6 +12,10 @@
     },
     "android": {
       "package": "com.luang.app",
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#15161A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

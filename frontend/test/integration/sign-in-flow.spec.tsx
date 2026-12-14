@@ -40,7 +40,13 @@ describe('Sign-in end-to-end navigation flow', () => {
         .mockResolvedValueOnce(
           mockJsonResponse(200, {
             status: 'success',
-            data: { name: 'Dimas', email: 'dimas@example.com' },
+            data: {
+              name: 'Dimas',
+              email: 'dimas@example.com',
+              dateOfBirth: '2001-03-14',
+              gender: 'MALE',
+              remainingHours: 270280,
+            },
             message: 'Success',
           }),
         ) as typeof fetch;
@@ -89,7 +95,13 @@ describe('Sign-in end-to-end navigation flow', () => {
       globalThis.fetch = jest.fn().mockResolvedValueOnce(
         mockJsonResponse(200, {
           status: 'success',
-          data: { name: 'Dimas', email: 'dimas@example.com' },
+          data: {
+            name: 'Dimas',
+            email: 'dimas@example.com',
+            dateOfBirth: '2001-03-14',
+            gender: 'MALE',
+            remainingHours: 270280,
+          },
           message: 'Success',
         }),
       ) as typeof fetch;
