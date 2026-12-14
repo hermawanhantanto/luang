@@ -35,3 +35,11 @@ export async function updateActivityStatusRequest(
   });
   return activity;
 }
+
+/** Calls DELETE /api/activities/:id; for a routine it only removes today's copy. */
+export async function deleteActivityRequest(id: string): Promise<void> {
+  await apiRequest<null>(`/activities/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    authenticated: true,
+  });
+}

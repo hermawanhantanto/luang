@@ -233,6 +233,72 @@ describe('Home (Beranda) integration with the backend', () => {
   );
 
   it(
+    'deletes a routine activity for today from its options sheet',
+    async () => {
+      const data: HomeApiData = { apps: HOME_APPS, activities: [...HOME_ACTIVITIES] };
+      await launchSignedIn(data, new Date(2026, 11, 14, 16, 30));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('activity-open-act-1')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByTestId('activity-open-act-1'));
+      await waitFor(() => {
+        expect(screen.getByText('Bagian dari rutinitas Hari kerja')).toBeTruthy();
+      });
+      expect(screen.getAllByText('09.00 · Tercatat 3j · Hari kerja')).toHaveLength(2);
+
+      await fireEvent.press(screen.getByTestId('activity-actions-cancel'));
+      await waitFor(() => {
+        expect(screen.queryByTestId('activity-actions-sheet')).toBeNull();
+      });
+      expect(fetchCalls().some(([, init]) => init?.method === 'DELETE')).toBe(false);
+
+      await fireEvent.press(screen.getByTestId('activity-open-act-1'));
+      await waitFor(() => {
+        expect(screen.getByTestId('activity-delete-button')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByTestId('activity-delete-button'));
+
+      await waitFor(() => {
+        expect(screen.getByText('Kerja dihapus')).toBeTruthy();
+      });
+      await waitFor(() => {
+        expect(screen.queryByTestId('activity-row-act-1')).toBeNull();
+      });
+      expect(screen.getByText('0/1 bintang')).toBeTruthy();
+      const remove = fetchCalls().find(([, init]) => init?.method === 'DELETE');
+      expect(remove?.[0]).toMatch(/\/activities\/act-1$/);
+    },
+    30_000,
+  );
+
+  it(
+    'puts a deleted activity back when the day is already closed',
+    async () => {
+      const data: HomeApiData = { apps: HOME_APPS, activities: [...HOME_ACTIVITIES], closedIds: ['act-3'] };
+      await launchSignedIn(data, new Date(2026, 11, 14, 16, 30));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('activity-open-act-3')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByTestId('activity-open-act-3'));
+      await waitFor(() => {
+        expect(screen.getByTestId('activity-delete-button')).toBeTruthy();
+      });
+      expect(screen.queryByTestId('activity-routine-notice')).toBeNull();
+      await fireEvent.press(screen.getByTestId('activity-delete-button'));
+
+      await waitFor(() => {
+        expect(screen.getByText('Hari ini sudah ditutup, jadi aktivitasnya tidak bisa dihapus lagi.')).toBeTruthy();
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId('activity-row-act-3')).toBeTruthy();
+      });
+    },
+    30_000,
+  );
+
+  it(
     'opens the add form from the empty day with "Ketik saja"',
     async () => {
       await launchSignedIn({ apps: HOME_APPS, activities: [] }, new Date(2026, 11, 14, 9, 0));

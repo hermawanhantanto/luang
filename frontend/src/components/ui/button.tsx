@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -11,7 +12,7 @@ import { useThemeColors } from '@/theme/use-theme-colors';
 import { AppText, type TextTone } from './text';
 
 /** Visual button variants from DESIGN.md. */
-export type ButtonVariant = 'primary' | 'tonal' | 'outline' | 'ghost';
+export type ButtonVariant = 'primary' | 'tonal' | 'outline' | 'ghost' | 'danger';
 
 /** Button height presets: 52dp default, 40dp compact. */
 export type ButtonSize = 'md' | 'sm';
@@ -28,6 +29,8 @@ export type ButtonProps = {
   accessibilityLabel?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
+  /** Icon shown before the label, sized and coloured by the caller. */
+  icon?: ReactNode;
 };
 
 function resolveButtonStyles(
@@ -47,6 +50,14 @@ function resolveButtonStyles(
       container: { backgroundColor: colors.surface2 },
       textTone: 'default' as const,
       spinnerColor: colors.text,
+    };
+    return styles;
+  }
+  if (variant === 'danger') {
+    const styles = {
+      container: { backgroundColor: colors.dangerSoft },
+      textTone: 'danger' as const,
+      spinnerColor: colors.danger,
     };
     return styles;
   }
@@ -82,6 +93,7 @@ export function Button({
   accessibilityLabel,
   testID,
   style,
+  icon,
 }: ButtonProps) {
   const colors = useThemeColors();
   const isBlocked = disabled || loading;
@@ -131,6 +143,7 @@ export function Button({
           color={resolved.spinnerColor}
         />
       ) : null}
+      {!loading && icon ? icon : null}
       <AppText variant="callout" tone={resolved.textTone}>
         {displayLabel}
       </AppText>

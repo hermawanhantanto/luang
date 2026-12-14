@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isoWeekday } from '@/features/activities/add-activity.helpers';
+import { ActivityActionsSheet } from '@/features/activities/components/activity-actions-sheet';
 import { AddActivitySheet } from '@/features/activities/components/add-activity-sheet';
 import { TickActivitySheet } from '@/features/activities/components/tick-activity-sheet';
 import type { TodayActivity } from '@/features/activities/types';
@@ -58,6 +59,8 @@ export function HomeScreen({ now = new Date() }: HomeScreenProps) {
   const tickingId = activeSheet?.kind === 'tick' ? activeSheet.activityId : null;
   const ticking =
     home.activities.find((activity) => activity.id === tickingId && activity.status === 'PLANNED') ?? null;
+  const actionsId = activeSheet?.kind === 'actions' ? activeSheet.activityId : null;
+  const actionsFor = home.activities.find((activity) => activity.id === actionsId) ?? null;
   const showContent = !home.isError && !home.isLoading;
 
   return (
@@ -105,6 +108,7 @@ export function HomeScreen({ now = new Date() }: HomeScreenProps) {
                 onPlan={openVoice}
                 onAdd={() => openSheet({ kind: 'add-activity' })}
                 onCheck={checkActivity}
+                onOpen={(activity) => openSheet({ kind: 'actions', activityId: activity.id })}
               />
             </View>
           </>
@@ -120,6 +124,8 @@ export function HomeScreen({ now = new Date() }: HomeScreenProps) {
       />
 
       <TickActivitySheet activity={ticking} activities={home.activities} onClose={closeSheet} />
+
+      <ActivityActionsSheet activity={actionsFor} onClose={closeSheet} />
     </SafeAreaView>
   );
 }

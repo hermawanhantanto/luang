@@ -44,11 +44,21 @@ function jsonResponse(status: number, data: unknown): Response {
 /**
  * Builds a fetch mock that serves GET /me, /apps and /activities/today from `data`,
  * appends POST /activities to today's list unless it repeats on other days, and applies
- * PATCH /activities/:id ticks and unticks (409 for ids listed in `closedIds`).
+ * PATCH /activities/:id ticks and unticks, and DELETE /activities/:id removes one
+ * (both answer 409 for ids listed in `closedIds`).
  */
 export function createHomeFetch(data: HomeApiData, today = 1) {
   const fetchMock = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    const deleteMatch = init?.method === 'DELETE' ? url.match(/\/activities\/([^/]+)$/) : null;
+    if (deleteMatch) {
+      const id = decodeURIComponent(deleteMatch[1]);
+      if (data.closedIds?.includes(id)) {
+        return jsonResponse(409, null);
+      }
+      data.activities = data.activities.filter((activity) => activity.id !== id);
+      return jsonResponse(200, null);
+    }
     const patchMatch = init?.method === 'PATCH' ? url.match(/\/activities\/([^/]+)$/) : null;
     if (patchMatch) {
       const id = decodeURIComponent(patchMatch[1]);

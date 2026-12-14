@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '@/lib/api-error';
 import { useToastStore } from '@/lib/toast.store';
 import { updateActivityStatusRequest } from './api';
-import { activitiesKeys } from './queries';
+import { activitiesKeys, activityMutationKeys } from './queries';
 import type { UpdateActivityStatusPayload } from './schemas';
 import { applyStatusChange } from './tick-activity.helpers';
 import type { TodayActivity } from './types';
@@ -16,8 +16,6 @@ export type UpdateActivityStatusVariables = {
 
 /** The changed activity's status before the optimistic update, to restore on failure. */
 type Previous = { actualMinutes: number | null } | null;
-
-const UPDATE_STATUS_MUTATION_KEY = ['activities', 'update-status'] as const;
 
 /** Calm Indonesian copy for a failed tick or untick. */
 export function getUpdateActivityErrorMessage(error: unknown): string {
@@ -56,7 +54,7 @@ export function useUpdateActivityStatusMutation() {
   };
 
   const mutation = useMutation<TodayActivity, unknown, UpdateActivityStatusVariables, Previous>({
-    mutationKey: UPDATE_STATUS_MUTATION_KEY,
+    mutationKey: activityMutationKeys.status,
     mutationFn: async ({ id, payload }) => {
       const activity = await updateActivityStatusRequest(id, payload);
       return activity;
@@ -80,7 +78,7 @@ export function useUpdateActivityStatusMutation() {
       showToast(getUpdateActivityErrorMessage(error));
     },
     onSettled: () => {
-      if (queryClient.isMutating({ mutationKey: UPDATE_STATUS_MUTATION_KEY }) === 1) {
+      if (queryClient.isMutating({ mutationKey: activityMutationKeys.all }) === 1) {
         void queryClient.invalidateQueries({ queryKey: activitiesKeys.all });
       }
     },

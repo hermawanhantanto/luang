@@ -1,4 +1,4 @@
-# Add an activity and a routine from Home, then tick and untick it, on a development build against a running backend.
+# Add an activity and a routine from Home, tick and untick it, then delete it, on a development build against a running backend.
 # Needs a seeded user dimas@example.com / Password1! who finished onboarding.
 appId: com.luang.app
 ---
@@ -84,3 +84,11 @@ appId: com.luang.app
 - tapOn: "Batalkan centang: Maestro jalan sore"
 - assertVisible: "Maestro jalan sore batal dicentang"
 - assertVisible: "17.30 · Rencana 1j 15m"
+
+# Delete the one-off activity from its options sheet
+- tapOn: "Maestro jalan sore.*"
+- assertVisible: "Hapus aktivitas"
+- tapOn:
+    id: "activity-delete-button"
+- assertVisible: "Maestro jalan sore dihapus"
+- assertNotVisible: "17.30 · Rencana 1j 15m"

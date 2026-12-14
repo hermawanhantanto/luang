@@ -29,6 +29,7 @@ export type ThemeColors = {
   freeze: string;
   freezeSoft: string;
   danger: string;
+  dangerSoft: string;
   heroTrack: string;
   heroTrackDot: string;
   heroDivider: string;
@@ -58,6 +59,7 @@ export const LIGHT_COLORS: ThemeColors = {
   freeze: '#2F6FD0',
   freezeSoft: '#E3EDFB',
   danger: '#B3352B',
+  dangerSoft: '#F6E7E6',
   heroTrack: 'rgba(244, 245, 240, 0.22)',
   heroTrackDot: 'rgba(244, 245, 240, 0.4)',
   heroDivider: 'rgba(244, 245, 240, 0.1)',
@@ -87,6 +89,7 @@ export const DARK_COLORS: ThemeColors = {
   freeze: '#7FB0FF',
   freezeSoft: '#1A2638',
   danger: '#FF7D6E',
+  dangerSoft: '#342527',
   heroTrack: 'rgba(244, 245, 240, 0.22)',
   heroTrackDot: 'rgba(244, 245, 240, 0.4)',
   heroDivider: 'rgba(244, 245, 240, 0.1)',
@@ -150,6 +153,7 @@ function buildThemeVars(colors: ThemeColors) {
     '--color-freeze': colors.freeze,
     '--color-freeze-soft': colors.freezeSoft,
     '--color-danger': colors.danger,
+    '--color-danger-soft': colors.dangerSoft,
   });
   return variableMap;
 }

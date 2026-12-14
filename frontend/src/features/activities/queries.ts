@@ -16,3 +16,10 @@ export function useTodayActivitiesQuery(dayKey: string) {
   });
   return query;
 }
+
+/** Mutation keys for changes to today's activities; the shared prefix lets them wait for each other before refetching. */
+export const activityMutationKeys = {
+  all: ['activities', 'mutation'] as const,
+  status: ['activities', 'mutation', 'status'] as const,
+  remove: ['activities', 'mutation', 'remove'] as const,
+};

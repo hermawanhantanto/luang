@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 
-/** Bottom sheets Home can open: the add form, or the tick sheet for one activity. */
-export type HomeSheet = { kind: 'add-activity' } | { kind: 'tick'; activityId: string };
+/** Bottom sheets Home can open: the add form, or the tick or actions sheet for one activity. */
+export type HomeSheet =
+  | { kind: 'add-activity' }
+  | { kind: 'tick'; activityId: string }
+  | { kind: 'actions'; activityId: string };
 
 type HomeUiState = {
   hideBalance: boolean;
