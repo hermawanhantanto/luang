@@ -34,3 +34,31 @@ export const routineSelect = {
   isPrio: true,
   isActive: true,
 } satisfies Prisma.RoutineSelect;
+
+/** Fields of an activity in today's list, with the routine's days for its repeat label. */
+export const activityListSelect = {
+  id: true,
+  name: true,
+  isPrio: true,
+  status: true,
+  plannedTime: true,
+  plannedMinutes: true,
+  actualMinutes: true,
+  routine: { select: { id: true, daysOfWeek: true } },
+} satisfies Prisma.ActivitySelect;
+
+/** Starred first, then by planned time with untimed ones last, then oldest first. */
+export const activityListOrder = [
+  { isPrio: 'desc' },
+  { plannedTime: { sort: 'asc', nulls: 'last' } },
+  { createdAt: 'asc' },
+] satisfies Prisma.ActivityOrderByWithRelationInput[];
+
+/** Routine fields copied into the activity it creates. */
+export const routineCopySelect = {
+  id: true,
+  name: true,
+  plannedTime: true,
+  plannedMinutes: true,
+  isPrio: true,
+} satisfies Prisma.RoutineSelect;

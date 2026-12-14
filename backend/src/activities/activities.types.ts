@@ -1,5 +1,10 @@
 import type { Prisma } from '../generated/prisma/client.js';
-import type { activitySelect, routineSelect } from './activities.constants.js';
+import type {
+  activityListSelect,
+  activitySelect,
+  routineCopySelect,
+  routineSelect,
+} from './activities.constants.js';
 
 /** An activity row as selected by `activitySelect`. */
 export type ActivityRow = Prisma.ActivityGetPayload<{
@@ -22,3 +27,13 @@ export type CreatedActivity = {
   activity: ActivityView | null;
   routine: RoutineView | null;
 };
+
+/** One activity in today's list, as `GET /api/activities/today` returns it. */
+export type ActivityListItem = Prisma.ActivityGetPayload<{
+  select: typeof activityListSelect;
+}>;
+
+/** The routine fields a routine copies into the activity it creates. */
+export type RoutineCopy = Prisma.RoutineGetPayload<{
+  select: typeof routineCopySelect;
+}>;

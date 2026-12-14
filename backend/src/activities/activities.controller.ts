@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { ResponseMessage } from '../common/decorators/response-message.decorator.js';
@@ -11,6 +11,12 @@ import { ActivitiesService } from './activities.service.js';
 @Controller('activities')
 export class ActivitiesController {
   constructor(private readonly activities: ActivitiesService) {}
+
+  @Get('today')
+  async listToday(@CurrentUser() user: AuthUser) {
+    const activities = await this.activities.listToday(user.id);
+    return activities;
+  }
 
   @Post()
   @ResponseMessage('Activity added')

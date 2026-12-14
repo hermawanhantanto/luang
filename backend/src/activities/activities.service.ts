@@ -1,10 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { isoWeekday, todayIn } from '../common/utils/dates.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { activitySelect, routineSelect } from './activities.constants.js';
-import { sharedFields, toActivityView } from './activities.helpers.js';
+import {
+  activityListOrder,
+  activityListSelect,
+  activitySelect,
+  routineCopySelect,
+  routineSelect,
+} from './activities.constants.js';
+import {
+  routineToActivity,
+  sharedFields,
+  toActivityView,
+} from './activities.helpers.js';
 import type { CreateActivity } from './activities.schemas.js';
-import type { CreatedActivity } from './activities.types.js';
+import type { ActivityListItem, CreatedActivity } from './activities.types.js';
 
 @Injectable()
 export class ActivitiesService {
@@ -24,6 +34,47 @@ export class ActivitiesService {
       ? await this.createRoutine(userId, input, input.repeatDays, today)
       : await this.createOneOff(userId, input, today);
     return created;
+  }
+
+  /**
+   * Today's activities in the user's time zone. Routines that repeat today
+   * get their activity first; one that already has it, even deleted, is skipped.
+   */
+  async listToday(userId: string): Promise<ActivityListItem[]> {
+    const today = await this.todayFor(userId);
+    await this.createRoutineActivities(userId, today);
+    const activities = await this.prisma.activity.findMany({
+      where: { userId, date: today, deletedAt: null },
+      select: activityListSelect,
+      orderBy: activityListOrder,
+    });
+    return activities;
+  }
+
+  /** The unique `(routine_id, date)` index makes repeat calls and races insert nothing. */
+  private async createRoutineActivities(
+    userId: string,
+    today: Date,
+  ): Promise<void> {
+    const routines = await this.prisma.routine.findMany({
+      where: {
+        userId,
+        isActive: true,
+        deletedAt: null,
+        daysOfWeek: { has: isoWeekday(today) },
+      },
+      select: routineCopySelect,
+    });
+    if (routines.length === 0) {
+      return;
+    }
+
+    await this.prisma.activity.createMany({
+      data: routines.map((routine) =>
+        routineToActivity(routine, userId, today),
+      ),
+      skipDuplicates: true,
+    });
   }
 
   private async todayFor(userId: string): Promise<Date> {

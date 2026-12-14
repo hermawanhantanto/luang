@@ -27,8 +27,8 @@ const user = { connect: { id: 'user-1' } };
 describe('ActivitiesService', () => {
   const prisma = {
     user: { findUniqueOrThrow: vi.fn() },
-    activity: { create: vi.fn() },
-    routine: { create: vi.fn() },
+    activity: { create: vi.fn(), createMany: vi.fn(), findMany: vi.fn() },
+    routine: { create: vi.fn(), findMany: vi.fn() },
   };
   let service: ActivitiesService;
 
@@ -126,6 +126,84 @@ describe('ActivitiesService', () => {
       });
       expect(prisma.activity.create).not.toHaveBeenCalled();
       expect(created).toEqual({ activity: null, routine: weekend });
+    });
+  });
+
+  describe('listToday', () => {
+    const routine = {
+      id: 'routine-1',
+      name: 'Baca',
+      plannedTime: '07:00',
+      plannedMinutes: 30,
+      isPrio: true,
+    };
+
+    it("looks for active routines that repeat on today's weekday", async () => {
+      prisma.routine.findMany.mockResolvedValue([]);
+      prisma.activity.findMany.mockResolvedValue([]);
+
+      await service.listToday('user-1');
+
+      expect(prisma.routine.findMany.mock.calls[0][0].where).toEqual({
+        userId: 'user-1',
+        isActive: true,
+        deletedAt: null,
+        daysOfWeek: { has: 1 },
+      });
+    });
+
+    it('copies each routine into an activity for today and skips ones that exist', async () => {
+      prisma.routine.findMany.mockResolvedValue([routine]);
+      prisma.activity.findMany.mockResolvedValue([]);
+
+      await service.listToday('user-1');
+
+      expect(prisma.activity.createMany).toHaveBeenCalledWith({
+        data: [
+          {
+            name: 'Baca',
+            plannedTime: '07:00',
+            plannedMinutes: 30,
+            isPrio: true,
+            routineId: 'routine-1',
+            userId: 'user-1',
+            date: monday,
+          },
+        ],
+        skipDuplicates: true,
+      });
+    });
+
+    it('skips the insert when no routine repeats today', async () => {
+      prisma.routine.findMany.mockResolvedValue([]);
+      prisma.activity.findMany.mockResolvedValue([]);
+
+      await service.listToday('user-1');
+
+      expect(prisma.activity.createMany).not.toHaveBeenCalled();
+    });
+
+    it("returns today's activities that are not deleted, starred first", async () => {
+      const list = [{ id: 'activity-1' }];
+      prisma.routine.findMany.mockResolvedValue([routine]);
+      prisma.activity.findMany.mockResolvedValue(list);
+
+      await expect(service.listToday('user-1')).resolves.toBe(list);
+
+      const query = prisma.activity.findMany.mock.calls[0][0];
+      expect(query.where).toEqual({
+        userId: 'user-1',
+        date: monday,
+        deletedAt: null,
+      });
+      expect(query.orderBy).toEqual([
+        { isPrio: 'desc' },
+        { plannedTime: { sort: 'asc', nulls: 'last' } },
+        { createdAt: 'asc' },
+      ]);
+      expect(
+        prisma.activity.createMany.mock.invocationCallOrder[0],
+      ).toBeLessThan(prisma.activity.findMany.mock.invocationCallOrder[0]);
     });
   });
 });
