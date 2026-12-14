@@ -22,7 +22,11 @@ appId: com.luang.app
 - inputText: "Waktuku2026!"
 - tapOn:
     id: "signin-submit-button"
-- assertVisible: "Halo, Dimas"
+- assertVisible:
+    id: "home-greeting"
+    text: ".*, Dimas"
 - tapOn:
-    id: "home-signout-button"
+    id: "tab-settings"
+- tapOn:
+    id: "settings-signout-button"
 - assertVisible: "Waktumu itu saldo."

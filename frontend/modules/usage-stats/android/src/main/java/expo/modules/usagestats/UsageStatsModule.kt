@@ -35,5 +35,10 @@ class UsageStatsModule : Module() {
       val usage = UsageStatsReader.getTodayUsage(context, sinceEpochMs.toLong())
       return@AsyncFunction usage
     }
+
+    AsyncFunction("getAppIcons") { packageNames: List<String> ->
+      val icons = AppIconLoader.getAppIcons(context, packageNames)
+      return@AsyncFunction icons
+    }
   }
 }

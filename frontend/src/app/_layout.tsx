@@ -28,6 +28,8 @@ function RootNavigator() {
 
       <Stack.Protected guard={status === 'ready'}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="voice/plan" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="voice/recap" options={{ animation: 'slide_from_bottom' }} />
       </Stack.Protected>
     </Stack>
   );

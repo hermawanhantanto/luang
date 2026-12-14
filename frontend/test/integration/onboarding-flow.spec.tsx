@@ -30,6 +30,7 @@ describe('Post-login onboarding end-to-end flow', () => {
   it(
     'runs Sign-in -> Data diri (PATCH /api/me) -> Sisa waktu -> Izin -> Batas aplikasi (POST /api/apps) -> Home',
     async () => {
+      let profileSaved = false;
       const fetchMock = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
         const method = init?.method ?? 'GET';
@@ -48,15 +49,16 @@ describe('Post-login onboarding end-to-end flow', () => {
             data: {
               name: 'Dimas',
               email: 'dimas@example.com',
-              dateOfBirth: null,
-              gender: null,
-              remainingHours: null,
+              dateOfBirth: profileSaved ? '2001-03-14' : null,
+              gender: profileSaved ? 'MALE' : null,
+              remainingHours: profileSaved ? 270280 : null,
             },
             message: 'Success',
           });
         }
 
         if (url.endsWith('/me') && method === 'PATCH') {
+          profileSaved = true;
           return mockJsonResponse(200, {
             status: 'success',
             data: {
@@ -98,6 +100,26 @@ describe('Post-login onboarding end-to-end flow', () => {
             ],
             message: 'Apps added',
           });
+        }
+
+        if (url.endsWith('/apps') && method === 'GET') {
+          return mockJsonResponse(200, {
+            status: 'success',
+            data: [
+              {
+                id: 'app-1',
+                packageName: 'com.zhiliaoapp.musically',
+                label: 'TikTok',
+                limitMinutes: 30,
+                isActive: true,
+              },
+            ],
+            message: 'Success',
+          });
+        }
+
+        if (url.endsWith('/activities/today') && method === 'GET') {
+          return mockJsonResponse(200, { status: 'success', data: [], message: 'Success' });
         }
 
         return mockJsonResponse(404, {
@@ -155,8 +177,8 @@ describe('Post-login onboarding end-to-end flow', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('home-screen')).toBeTruthy();
-        expect(screen.getByText('Halo, Dimas')).toBeTruthy();
-        expect(screen.getByText('Sisa waktu sadar: 270.280 jam')).toBeTruthy();
+        expect(screen.getByTestId('home-greeting')).toHaveTextContent(/, Dimas$/);
+        expect(screen.getByTestId('balance-value')).toHaveTextContent('270.280');
       });
     },
     30_000,

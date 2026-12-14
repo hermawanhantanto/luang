@@ -1,0 +1,45 @@
+# Home (Beranda) on a development build against a running backend.
+# Needs a seeded user dimas@example.com / Password1! who finished onboarding,
+# and Usage Access granted to Luang so limit bars show real minutes.
+appId: com.luang.app
+---
+- runFlow: sign-in.yaml
+- extendedWaitUntil:
+    visible:
+      id: "balance-card"
+    timeout: 15000
+- assertVisible: "Sisa waktu sadar"
+- assertVisible: "Terpakai hari ini"
+- assertVisible: "Aplikasi.*"
+- assertNotVisible: "Scroll.*"
+- assertVisible: "Syarat streak hari ini"
+- assertVisible: "Batas hari ini"
+- assertNotVisible:
+    id: "usage-notice-no-access"
+- tapOn:
+    id: "balance-eye-button"
+- assertVisible: "Disembunyikan. Ketuk ikon mata untuk melihat."
+- tapOn:
+    id: "balance-eye-button"
+- scrollUntilVisible:
+    element:
+      id: "limits-section"
+    direction: DOWN
+- tapOn:
+    id: "voice-fab"
+- assertVisible: "Rencana suara|Rekap malam"
+- back
+- assertVisible:
+    id: "home-screen"
+- tapOn:
+    id: "tab-history"
+- assertVisible:
+    id: "history-screen"
+- tapOn:
+    id: "tab-settings"
+- assertVisible:
+    id: "settings-screen"
+- tapOn:
+    id: "tab-home"
+- assertVisible:
+    id: "home-screen"

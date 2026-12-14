@@ -74,10 +74,14 @@ describe('Sign-in end-to-end navigation flow', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('home-screen')).toBeTruthy();
-        expect(screen.getByText('Halo, Dimas')).toBeTruthy();
+        expect(screen.getByTestId('home-greeting')).toHaveTextContent(/, Dimas$/);
       });
 
-      await fireEvent.press(screen.getByTestId('home-signout-button'));
+      await fireEvent.press(screen.getByTestId('tab-settings'));
+      await waitFor(() => {
+        expect(screen.getByTestId('settings-screen')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByTestId('settings-signout-button'));
       await waitFor(() => {
         expect(screen.getByTestId('welcome-screen')).toBeTruthy();
       });
@@ -110,7 +114,7 @@ describe('Sign-in end-to-end navigation flow', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('home-screen')).toBeTruthy();
-        expect(screen.getByText('Halo, Dimas')).toBeTruthy();
+        expect(screen.getByTestId('home-greeting')).toHaveTextContent(/, Dimas$/);
       });
     },
     30_000,

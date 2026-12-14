@@ -846,6 +846,26 @@ body { font: 13px/1.45 var(--s-font); color: var(--s-text); background: var(--s-
   .burst { display: none; }
 }
 
+/* Activity row body opens the activity sheet; the check stays its own target */
+.act-body { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); padding-block: var(--space-1); text-align: left; color: inherit; border-radius: var(--radius-sm); }
+button.act-body:active { background: var(--color-surface-2); }
+.btn-danger { background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface)); color: var(--color-danger); }
+.btn-danger:hover { background: color-mix(in srgb, var(--color-danger) 18%, var(--color-surface)); }
+
+/* Add form: repeat options show only when Ulangi is on */
+.add-sheet .repeat-opts { display: none; }
+.add-sheet.is-repeat .repeat-opts { display: grid; }
+
+/* Duration picker: "Lainnya" reveals hours and minutes, up to 24 hours */
+.dur-pick { display: grid; gap: var(--space-3); }
+.dur-custom { display: none; gap: var(--space-2); }
+.dur-pick:has(.dur-chip[data-other].is-on) .dur-custom { display: grid; }
+.dur-inputs { display: flex; gap: var(--space-3); }
+.dur-unit { flex: 1; display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font: var(--type-footnote-weight) var(--type-footnote-size)/1 var(--type-footnote-family); }
+.dur-unit .input { flex: 1; min-width: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.dur-custom.is-error .input { border-color: var(--color-danger); }
+.dur-custom.is-error .dur-help { display: none; }
+
 </style>
 <!-- /APP:CSS -->
 </head>
@@ -946,6 +966,20 @@ window.MOCKUP = (() => {
     { n: 5, icon: "smiley-wink", label: "Mantap" },
   ];
   const CHIPS = [15, 30, 60, 120];
+  const REPEATS = [
+    { label: "Tiap hari", days: [1, 2, 3, 4, 5, 6, 7] },
+    { label: "Hari kerja", days: [1, 2, 3, 4, 5] },
+    { label: "Weekend", days: [6, 7] },
+  ];
+  const DAY_NAMES = ["", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+  const isoToday = () => new Date().getDay() || 7;
+  const repeatHint = (days) => {
+    const today = isoToday();
+    if (days.includes(today)) return "Hari ini juga masuk daftar, lalu muncul sendiri di tiap jadwalnya.";
+    const next = days.find((d) => d > today) || days[0];
+    return `Hari ini bukan jadwalnya, jadi belum masuk daftar. Muncul pertama hari ${DAY_NAMES[next]}.`;
+  };
+  const byListOrder = (a, b) => (b.star - a.star) || ((a.time || "99") < (b.time || "99") ? -1 : (a.time || "99") > (b.time || "99") ? 1 : 0);
   const TABS = [["home", "house", "Beranda"], ["history", "calendar-dots", "Riwayat"], ["settings", "gear-six", "Atur"]];
 
   /* Which part of the day each Home state represents, and the demo usage for that moment. */
@@ -1008,15 +1042,19 @@ window.MOCKUP = (() => {
   };
 
   const actRow = (ctx, a, live = true) => {
-    const meta = [a.done ? `Tercatat ${dur(a.spent)}` : `Rencana ${dur(a.plan)}`, a.repeat].filter(Boolean).join(" · ");
+    const meta = [a.time && a.time.replace(":", "."), a.done ? `Tercatat ${dur(a.spent)}` : `Rencana ${dur(a.plan)}`, a.repeat].filter(Boolean).join(" · ");
     const check = live
       ? `<button type="button" class="${ctx.cx("act-check", a.done && "is-done", ctx.store.pop === a.id && "is-pop")}" data-action="tickActivity" data-id="${a.id}" aria-pressed="${a.done}" aria-label="${a.done ? "Batalkan centang" : "Centang"}: ${ctx.esc(a.name)}">${ctx.icon("check", "bold")}</button>`
       : `<span class="${ctx.cx("act-check", a.done && "is-done")}" aria-hidden="true">${ctx.icon("check", "bold")}</span>`;
+    const inner = `<span class="act-icon">${ctx.icon(a.icon)}</span>
+      <span class="act-text"><span class="act-name">${ctx.esc(a.name)}${a.star ? `<span class="act-star" aria-label="Berbintang">${ctx.icon("star", "fill")}</span>` : ""}</span><span class="act-meta">${meta}</span></span>
+      <span class="act-time">${dur(a.done ? a.spent : a.plan)}</span>`;
+    const body = live
+      ? `<button type="button" class="act-body" data-action="openActivity" data-id="${a.id}" aria-label="Pilihan untuk ${ctx.esc(a.name)}">${inner}</button>`
+      : `<span class="act-body">${inner}</span>`;
     return `<li class="${ctx.cx("act-row", a.done && "is-done")}">
       ${check}
-      <span class="act-icon">${ctx.icon(a.icon)}</span>
-      <span class="act-text"><span class="act-name">${ctx.esc(a.name)}${a.star ? `<span class="act-star" aria-label="Berbintang">${ctx.icon("star", "fill")}</span>` : ""}</span><span class="act-meta">${meta}</span></span>
-      <span class="act-time">${dur(a.done ? a.spent : a.plan)}</span>
+      ${body}
     </li>`;
   };
 
@@ -1043,7 +1081,45 @@ window.MOCKUP = (() => {
     ? `<button type="button" class="${ctx.cx("mood-btn", selected === m.n && "is-on")}" data-action="saveMood" data-mood="${m.n}" aria-label="${m.label}">${ctx.icon(m.icon, selected === m.n ? "fill" : "regular")}<span>${m.label}</span></button>`
     : `<span class="${ctx.cx("mood-btn", selected === m.n && "is-on")}">${ctx.icon(m.icon, selected === m.n ? "fill" : "regular")}<span>${m.label}</span></span>`).join("")}</div>`;
 
-  const durChips = (ctx, picked, group = "dur") => `<div class="dur-chips" role="group" aria-label="Durasi">${CHIPS.map((m) => `<button type="button" class="${ctx.cx("dur-chip", m === picked && "is-on")}" data-toggle data-toggle-group="${group}" data-min="${m}" aria-pressed="${m === picked}">${dur(m)}</button>`).join("")}<button type="button" class="${ctx.cx("dur-chip", !CHIPS.includes(picked) && "is-on")}" data-toggle data-toggle-group="${group}" data-min="${CHIPS.includes(picked) ? 45 : picked}" aria-pressed="${!CHIPS.includes(picked)}">${CHIPS.includes(picked) ? "Lainnya" : dur(picked)}</button></div>`;
+  const durChips = (ctx, picked, group = "dur") => {
+    const other = !CHIPS.includes(picked);
+    const h = other ? Math.floor(picked / 60) : "", m = other ? picked % 60 : "";
+    return `<div class="dur-pick">
+      <div class="dur-chips" role="group" aria-label="Durasi">${CHIPS.map((c) => `<button type="button" class="${ctx.cx("dur-chip", c === picked && "is-on")}" data-toggle data-toggle-group="${group}" data-min="${c}" aria-pressed="${c === picked}">${dur(c)}</button>`).join("")}<button type="button" class="${ctx.cx("dur-chip", other && "is-on")}" data-toggle data-toggle-group="${group}" data-other aria-pressed="${other}">${other ? dur(picked) : "Lainnya"}</button></div>
+      <div class="dur-custom">
+        <div class="dur-inputs">
+          <label class="dur-unit"><input class="input" type="number" inputmode="numeric" min="0" max="24" name="${group}-hours" value="${h}" placeholder="0" aria-label="Jam" /><span>jam</span></label>
+          <label class="dur-unit"><input class="input" type="number" inputmode="numeric" min="0" max="59" name="${group}-minutes" value="${m}" placeholder="0" aria-label="Menit" /><span>menit</span></label>
+        </div>
+        <span class="field-help dur-help">Maksimal 24 jam.</span>
+        <span class="field-error dur-error" hidden>${ctx.icon("warning-circle", "fill")}<span></span></span>
+      </div>
+    </div>`;
+  };
+
+  /** Minutes chosen in a duration picker, or an error when "Lainnya" holds bad input. */
+  const pickedMinutes = (root, fallback) => {
+    const chip = root.querySelector(".dur-chip.is-on");
+    if (!chip) return { minutes: fallback };
+    if (!chip.hasAttribute("data-other")) return { minutes: Number(chip.dataset.min) };
+    const [hIn, mIn] = root.querySelectorAll(".dur-custom input");
+    const h = Number(hIn.value || 0), m = Number(mIn.value || 0);
+    if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || m < 0) return { error: "Isi jam dan menit dengan angka bulat." };
+    if (m > 59) return { error: "Menit maksimal 59. Ubah sisanya jadi jam." };
+    const minutes = h * 60 + m;
+    if (minutes > 1440) return { error: "Maksimal 24 jam." };
+    if (minutes < 1) return { error: "Isi minimal 1 menit." };
+    return { minutes };
+  };
+
+  /** Shows or clears the error under a duration picker without re-rendering, so typed values stay. */
+  const showDurError = (root, message) => {
+    const box = root.querySelector(".dur-error");
+    if (!box) return;
+    box.hidden = !message;
+    box.querySelector("span").textContent = message || "";
+    root.querySelector(".dur-custom")?.classList.toggle("is-error", !!message);
+  };
 
   const sheet = (ctx, inner, label) => `<div class="scrim" data-state="default"></div>
     <section class="sheet safe-bottom" role="dialog" aria-modal="true" aria-label="${label}"><span class="sheet-grip"></span>${inner}</section>`;
@@ -1066,6 +1142,37 @@ window.MOCKUP = (() => {
   const submitBtn = (ctx, label, busyLabel, { busy = false, ready = true } = {}) => busy
     ? `<button type="submit" class="btn btn-primary btn-block is-busy" aria-disabled="true" aria-busy="true">${ctx.icon("circle-notch", "bold")}${busyLabel}</button>`
     : `<button type="submit" class="${ctx.cx("btn btn-block", ready ? "btn-primary" : "btn-tonal")}">${label}</button>`;
+
+  const addForm = (ctx, { err = false, repeat = false, plan = 30 } = {}) => {
+    const rep = repeat ? REPEATS[2] : REPEATS[0];
+    return `<div class="scrim" data-state="default"></div>
+      <form class="${ctx.cx("sheet safe-bottom add-sheet", repeat && "is-repeat")}" role="dialog" aria-modal="true" aria-label="Tambah aktivitas" data-action="addActivity" novalidate autocomplete="off"><span class="sheet-grip"></span>
+        <h2 class="type-title">Aktivitas baru</h2>
+        <label class="${ctx.cx("field", err && "is-error")}"><span class="field-label">Nama</span><input class="input" name="name" placeholder="Baca 20 halaman" maxlength="100"${err ? ' aria-invalid="true" aria-describedby="name-err"' : ""} />
+          ${err ? `<span class="field-error" id="name-err">${ctx.icon("warning-circle", "fill")}Kasih nama dulu, misalnya "Baca 20 halaman".</span>` : ""}</label>
+        <div class="field"><span class="field-label">Durasi rencana</span>${durChips(ctx, plan, "add")}</div>
+        <label class="field"><span class="field-label">Jam mulai <span class="muted">(opsional)</span></span><input class="input" type="time" name="time" /></label>
+        <div class="star-toggle"><div><p class="type-callout">Ulangi</p><p class="type-footnote muted">Simpan sebagai rutinitas yang muncul sendiri.</p></div><button type="button" class="${ctx.cx("switch", repeat && "is-on")}" data-toggle data-action="toggleRepeat" aria-pressed="${repeat}" aria-label="Ulangi"></button></div>
+        <div class="field repeat-opts">
+          <div class="seg-group" role="group" aria-label="Jadwal ulang">${REPEATS.map((r) => `<button type="button" class="${ctx.cx("seg", r === rep && "is-on")}" data-toggle data-toggle-group="rep" data-action="pickRepeat" data-days="${r.days}" aria-pressed="${r === rep}">${r.label}</button>`).join("")}</div>
+          <p class="field-help repeat-hint">${repeatHint(rep.days)}</p>
+        </div>
+        <div class="star-toggle"><div><p class="type-callout">Beri bintang</p><p class="type-footnote muted">Hari dihitung menang kalau semua yang berbintang selesai.</p></div><button type="button" class="switch" data-toggle aria-pressed="false" aria-label="Beri bintang"></button></div>
+        <button type="submit" class="btn btn-primary btn-block">Tambah</button>
+      </form>`;
+  };
+
+  const activitySheet = (ctx, a) => {
+    const meta = [a.time && a.time.replace(":", "."), a.done ? `Tercatat ${dur(a.spent)}` : `Rencana ${dur(a.plan)}`, a.repeat].filter(Boolean).join(" · ");
+    const note = a.repeat
+      ? `<section class="notice">${ctx.icon("repeat")}<div><p class="type-callout">Bagian dari rutinitas ${ctx.esc(a.repeat)}</p><p class="type-footnote muted">Hapus hanya untuk hari ini. Rutinitasnya tetap jalan dan muncul lagi di jadwal berikutnya.</p></div></section>`
+      : "";
+    return sheet(ctx, `
+      <div class="tick-head"><span class="act-icon is-lg">${ctx.icon(a.icon)}</span><div><h2 class="type-title">${ctx.esc(a.name)}</h2><p class="type-footnote muted">${meta}</p></div></div>
+      ${note}
+      <button type="button" class="btn btn-danger btn-block" data-action="deleteActivity" data-id="${a.id}">${ctx.icon("trash")}Hapus aktivitas</button>
+      <button type="button" class="btn btn-ghost btn-block" data-state="default">Batal</button>`, "Pilihan aktivitas");
+  };
 
   const homeSkeleton = (ctx) => `<div class="screen" aria-busy="true">
     <header class="home-top safe-top"><div class="home-hello">${skel("120px", 12)}${skel("170px", 26)}</div>${skel("84px", 36, "is-round")}</header>
@@ -1396,7 +1503,10 @@ window.MOCKUP = (() => {
         { id: "plan", label: "Pagi, belum ada rencana", note: "Empty state that teaches: the voice button is the obvious next step, with typing as a quiet alternative." },
         { id: "grace", label: "Pagi, kemarin belum dicentang", note: "Grace window (until 12.00): one question per unticked starred activity, answered in one tap." },
         { id: "tick", label: "Centang + durasi", note: "Ticking always opens duration chips, pre-selected with the planned time, so logging is one more tap." },
-        { id: "add", label: "Tambah manual", note: "Typing fallback for people who do not want to talk to their phone." },
+        { id: "actions", label: "Pilihan aktivitas", note: "Tapping a row (not its check) opens this sheet. Delete is for today only; a routine brings the activity back on its next scheduled day. The name and plan are not editable." },
+        { id: "add", label: "Tambah manual", note: "Typing fallback for people who do not want to talk to their phone. Name, duration and an optional start time; any number of stars." },
+        { id: "add-repeat", label: "Tambah: diulang", note: "With Ulangi on, it is saved as a routine (Tiap hari, Hari kerja or Weekend). When today is not one of its days, today's list stays unchanged and the hint says when it first appears." },
+        { id: "add-custom", label: "Tambah: durasi lain", note: "Lainnya opens hours and minutes fields, up to 24 hours (1440 minutes, the API limit). The same picker is used when ticking." },
         { id: "add-error", label: "Tambah: nama kosong" },
         { id: "over", label: "Batas lewat", note: "TikTok passed its limit. Calm copy, no red screen; the freeze is explained before the day closes." },
         { id: "night", label: "Malam, waktunya rekap", note: "After the night reminder the voice button becomes 'Cerita hari ini'." },
@@ -1417,7 +1527,7 @@ window.MOCKUP = (() => {
         if (ctx.is("loading")) return homeSkeleton(ctx);
         const s = ctx.store, mode = MODE[ctx.state] || "day";
         const limits = withUsage(ctx, ctx.is("over") ? "over" : mode);
-        let acts = s.activities;
+        let acts = [...s.activities].sort(byListOrder);
         if (ctx.is("plan") || ctx.is("welcome-back")) acts = [];
         if (ctx.is("grace")) acts = s.activities.filter((a) => a.repeat).map((a) => ({ ...a, done: false, spent: 0 }));
         if (ctx.is("done")) acts = s.activities.map((a) => (a.star && !a.done ? { ...a, done: true, spent: a.plan } : a));
@@ -1440,11 +1550,11 @@ window.MOCKUP = (() => {
             <span class="prompt-ic">${ctx.icon("sun-horizon", "fill")}</span>
             <div class="prompt-text"><p class="type-callout">Senang kamu balik lagi, ${ctx.esc(s.user.name)}.</p><p class="type-footnote muted">Hari ini hari pertama streak baru. Riwayat lamamu tetap aman di tab Riwayat.</p></div>
           </section>` : "";
-        const overCard = ctx.is("over") ? `<section class="notice is-freeze">${ctx.icon("snowflake", "fill")}<div><p class="type-callout">Freeze minggu ini masih ada</p><p class="type-footnote muted">Kalau hari ditutup begini, freeze dipakai otomatis jam 03.00 dan streak ${s.streak} hari tetap aman.</p></div></section>` : "";
+        const overCard = ctx.is("over") ? `<section class="notice is-freeze">${ctx.icon("snowflake", "fill")}<div><p class="type-callout">Freeze minggu ini masih ada</p><p class="type-footnote muted">Kalau hari ditutup begini, freeze dipakai otomatis tengah malam dan streak ${s.streak} hari tetap aman.</p></div></section>` : "";
         const finish = ctx.is("done") ? `<section class="finish">
             <span class="finish-badge">${ctx.icon("flag-checkered", "fill")}<span class="burst" aria-hidden="true">${ctx.range(10).map((i) => `<span style="--a:${i * 36}deg"></span>`).join("")}</span></span>
             <h2 class="type-title">Hari ini beres</h2>
-            <p class="type-body muted">3 bintang selesai, semua batas aman, mood tersimpan. Streak jadi ${s.streak + 1} hari. Sampai besok jam ${s.reminders.morning}.</p>
+            <p class="type-body muted">Semua bintang selesai, semua batas aman, mood tersimpan. Streak jadi ${s.streak + 1} hari. Sampai besok jam ${s.reminders.morning}.</p>
             <button type="button" class="btn btn-sm btn-outline" data-go="day">Lihat rekap hari ini</button>
           </section>` : "";
 
@@ -1481,18 +1591,11 @@ window.MOCKUP = (() => {
             ${durChips(ctx, a.plan)}
             <button type="button" class="btn btn-primary btn-block" data-action="confirmTick" data-id="${a.id}">Centang</button>`, "Catat durasi");
         }
-        if (ctx.is("add") || ctx.is("add-error")) {
-          const err = ctx.is("add-error"), starCount = s.activities.filter((a) => a.star).length;
-          overlay = `<div class="scrim" data-state="default"></div>
-            <form class="sheet safe-bottom" role="dialog" aria-modal="true" aria-label="Tambah aktivitas" data-action="addActivity" novalidate autocomplete="off"><span class="sheet-grip"></span>
-              <h2 class="type-title">Aktivitas baru</h2>
-              <label class="${ctx.cx("field", err && "is-error")}"><span class="field-label">Nama</span><input class="input" name="name" placeholder="Baca 20 halaman" maxlength="40"${err ? ' aria-invalid="true" aria-describedby="name-err"' : ""} />
-                ${err ? `<span class="field-error" id="name-err">${ctx.icon("warning-circle", "fill")}Kasih nama dulu, misalnya "Baca 20 halaman".</span>` : ""}</label>
-              <div class="field"><span class="field-label">Rencana waktu</span>${durChips(ctx, 30, "add")}</div>
-              <div class="field"><span class="field-label">Ulangi</span><div class="seg-group">${["Sekali", "Tiap hari", "Hari kerja"].map((t, i) => `<button type="button" class="${ctx.cx("seg", !i && "is-on")}" data-toggle data-toggle-group="rep" aria-pressed="${!i}">${t}</button>`).join("")}</div></div>
-              <div class="star-toggle"><div><p class="type-callout">Beri bintang</p><p class="type-footnote muted">${starCount >= 3 ? "Sudah 3 bintang hari ini. Lepas satu dulu kalau ini lebih penting." : "Bintang dihitung untuk streak. Maksimal 3."}</p></div><button type="button" class="switch" data-toggle aria-pressed="false" aria-label="Beri bintang"${starCount >= 3 ? " disabled" : ""}></button></div>
-              <button type="submit" class="btn btn-primary btn-block">Tambah</button>
-            </form>`;
+        if (ctx.is("actions")) {
+          overlay = activitySheet(ctx, s.activities.find((x) => x.id === s.selected) || s.activities[1]);
+        }
+        if (ctx.is("add") || ctx.is("add-error") || ctx.is("add-repeat") || ctx.is("add-custom")) {
+          overlay = addForm(ctx, { err: ctx.is("add-error"), repeat: ctx.is("add-repeat"), plan: ctx.is("add-custom") ? 90 : 30 });
         }
         if (ctx.is("mood")) {
           overlay = sheet(ctx, `
@@ -1894,8 +1997,11 @@ window.MOCKUP = (() => {
     confirmTick(ctx, el) {
       const a = ctx.store.activities.find((x) => x.id === el.dataset.id);
       if (!a) return;
-      const pick = el.closest(".sheet").querySelector(".dur-chip.is-on");
-      a.spent = pick ? Number(pick.dataset.min) : a.plan;
+      const sheetEl = el.closest(".sheet");
+      const picked = pickedMinutes(sheetEl, a.plan);
+      showDurError(sheetEl, picked.error);
+      if (picked.error) return;
+      a.spent = picked.minutes;
       a.done = true;
       ctx.store.pop = a.id;
       ctx.setState("default");
@@ -1903,15 +2009,42 @@ window.MOCKUP = (() => {
       const left = ctx.store.activities.filter((x) => x.star && !x.done).length;
       ctx.toast(left ? `${a.name}: ${dur(a.spent)} tercatat. ${left} bintang lagi.` : "Semua bintang selesai. Tinggal jaga batas sampai malam.", { icon: left ? "check-circle" : "fire" });
     },
-    addActivity(ctx, form) {
-      const name = String(ctx.formData(form).name || "").trim();
-      if (!name) { ctx.setState("add-error"); return; }
-      const pick = form.querySelector(".dur-chip.is-on");
-      const rep = form.querySelector(".seg.is-on");
-      const star = form.querySelector(".switch.is-on");
-      ctx.store.activities.push({ id: "n" + Date.now(), name, icon: "sparkle", plan: pick ? Number(pick.dataset.min) : 30, spent: 0, done: false, star: !!star, repeat: rep && rep.textContent !== "Sekali" ? rep.textContent : "" });
+    openActivity(ctx, el) {
+      ctx.store.selected = el.dataset.id;
+      ctx.setState("actions");
+    },
+    deleteActivity(ctx, el) {
+      const list = ctx.store.activities;
+      const i = list.findIndex((x) => x.id === el.dataset.id);
+      if (i < 0) return;
+      const [a] = list.splice(i, 1);
       ctx.setState("default");
-      ctx.toast(`${name} ditambahkan`, { icon: "check-circle" });
+      ctx.toast(`${a.name} dihapus`, { icon: "trash", action: "Urungkan", duration: 5000, onAction: () => { list.splice(i, 0, a); ctx.rerender(); } });
+    },
+    toggleRepeat(ctx, el) {
+      el.closest("form").classList.toggle("is-repeat", el.classList.contains("is-on"));
+    },
+    pickRepeat(ctx, el) {
+      el.closest("form").querySelector(".repeat-hint").textContent = repeatHint(el.dataset.days.split(",").map(Number));
+    },
+    addActivity(ctx, form) {
+      const { name: raw, time } = ctx.formData(form);
+      const name = String(raw || "").trim();
+      if (!name) { ctx.setState("add-error"); return; }
+      const picked = pickedMinutes(form, 30);
+      showDurError(form, picked.error);
+      if (picked.error) return;
+      const repeat = form.classList.contains("is-repeat") ? REPEATS.find((r) => r.label === form.querySelector(".seg.is-on")?.textContent) || REPEATS[0] : null;
+      const star = form.querySelector('.switch.is-on[aria-label="Beri bintang"]');
+      if (repeat && !repeat.days.includes(isoToday())) {
+        const next = repeat.days.find((d) => d > isoToday()) || repeat.days[0];
+        ctx.setState("default");
+        ctx.toast(`${name} jadi rutinitas ${repeat.label}. Muncul pertama hari ${DAY_NAMES[next]}.`, { icon: "repeat" });
+        return;
+      }
+      ctx.store.activities.push({ id: "n" + Date.now(), name, icon: "sparkle", plan: picked.minutes, spent: 0, done: false, star: !!star, repeat: repeat ? repeat.label : "", time: time || "" });
+      ctx.setState("default");
+      ctx.toast(repeat ? `${name} ditambahkan, berulang ${repeat.label.toLowerCase()}` : `${name} ditambahkan`, { icon: "check-circle" });
     },
     savePlan(ctx) {
       ctx.go("home", "default", { anim: "pop" });
