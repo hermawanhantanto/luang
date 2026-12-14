@@ -15,6 +15,16 @@ const appSelect = {
 export class AppsService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** The user's limited apps that are not deleted, paused ones included, by label. */
+  async list(userId: string) {
+    const apps = await this.prisma.app.findMany({
+      where: { userId, deletedAt: null },
+      select: appSelect,
+      orderBy: { label: 'asc' },
+    });
+    return apps;
+  }
+
   /**
    * Inserts the apps as active, in one statement. An app the user already
    * has is skipped and keeps its limit. Returns only the inserted apps.

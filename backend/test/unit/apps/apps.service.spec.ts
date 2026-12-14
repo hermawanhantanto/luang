@@ -16,7 +16,7 @@ const apps = [
 ];
 
 describe('AppsService', () => {
-  const prisma = { app: { createManyAndReturn: vi.fn() } };
+  const prisma = { app: { createManyAndReturn: vi.fn(), findMany: vi.fn() } };
   let service: AppsService;
 
   beforeEach(async () => {
@@ -62,6 +62,26 @@ describe('AppsService', () => {
         label: true,
         limitMinutes: true,
         isActive: true,
+      });
+    });
+  });
+
+  describe('list', () => {
+    it("returns the user's apps that are not deleted, sorted by label", async () => {
+      const rows = [{ id: 'app-1', ...apps[1], isActive: false }];
+      prisma.app.findMany.mockResolvedValue(rows);
+
+      await expect(service.list('user-1')).resolves.toBe(rows);
+      expect(prisma.app.findMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1', deletedAt: null },
+        select: {
+          id: true,
+          packageName: true,
+          label: true,
+          limitMinutes: true,
+          isActive: true,
+        },
+        orderBy: { label: 'asc' },
       });
     });
   });

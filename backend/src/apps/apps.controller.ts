@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import { CurrentUser } from '../auth/current-user.decorator.js';
 import type { AuthUser } from '../auth/auth.types.js';
 import { ResponseMessage } from '../common/decorators/response-message.decorator.js';
@@ -8,6 +8,12 @@ import { AppsService } from './apps.service.js';
 @Controller('apps')
 export class AppsController {
   constructor(private readonly apps: AppsService) {}
+
+  @Get()
+  async list(@CurrentUser() user: AuthUser) {
+    const apps = await this.apps.list(user.id);
+    return apps;
+  }
 
   @Post()
   @ResponseMessage('Apps added')
