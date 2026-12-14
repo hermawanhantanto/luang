@@ -30,7 +30,7 @@ describe('Home (Beranda) integration with the backend', () => {
   beforeEach(() => {
     queryClient.clear();
     resetAuthRefreshQueue();
-    useHomeUiStore.setState({ hideBalance: false });
+    useHomeUiStore.setState({ hideBalance: false, activeSheet: null });
   });
 
   afterEach(() => {
@@ -119,6 +119,67 @@ describe('Home (Beranda) integration with the backend', () => {
         expect(screen.getByTestId('balance-card')).toBeTruthy();
       });
       expect(screen.getByTestId('voice-fab')).toHaveTextContent('Rencanakan hari');
+    },
+    30_000,
+  );
+
+  it(
+    'adds an activity and a routine from Home and shows them in today\'s list',
+    async () => {
+      const data: HomeApiData = { apps: HOME_APPS, activities: [...HOME_ACTIVITIES] };
+      await launchSignedIn(data, new Date(2026, 11, 14, 16, 30));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('add-activity-button')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByTestId('add-activity-button'));
+      await waitFor(() => {
+        expect(screen.getByText('Aktivitas baru')).toBeTruthy();
+      });
+
+      await fireEvent.changeText(screen.getByTestId('add-name-input'), 'Belajar gitar');
+      await fireEvent.press(screen.getByTestId('add-duration-custom'));
+      await fireEvent.changeText(screen.getByTestId('add-duration-hours'), '1');
+      await fireEvent.changeText(screen.getByTestId('add-duration-minutes'), '15');
+      await fireEvent.changeText(screen.getByTestId('add-time-input'), '1930');
+      await fireEvent.press(screen.getByTestId('add-star-switch'));
+      await fireEvent.press(screen.getByTestId('add-activity-submit'));
+
+      await waitFor(() => {
+        expect(screen.getByText('19.30 · Rencana 1j 15m')).toBeTruthy();
+      });
+      expect(screen.queryByTestId('add-activity-sheet')).toBeNull();
+      expect(screen.getByText('Belajar gitar ditambahkan')).toBeTruthy();
+      expect(screen.getByText('Bintang 1/3')).toBeTruthy();
+
+      await fireEvent.press(screen.getByTestId('add-activity-button'));
+      await waitFor(() => {
+        expect(screen.getByTestId('add-name-input')).toHaveDisplayValue('');
+      });
+      await fireEvent.changeText(screen.getByTestId('add-name-input'), 'Bersih rumah');
+      await fireEvent.press(screen.getByTestId('add-repeat-switch'));
+      await fireEvent.press(screen.getByTestId('add-repeat-weekend'));
+      await fireEvent.press(screen.getByTestId('add-activity-submit'));
+
+      await waitFor(() => {
+        expect(screen.getByText('Bersih rumah jadi rutinitas Weekend. Muncul pertama hari Sabtu.')).toBeTruthy();
+      });
+      expect(screen.queryByText('Bersih rumah')).toBeNull();
+    },
+    30_000,
+  );
+
+  it(
+    'opens the add form from the empty day with "Ketik saja"',
+    async () => {
+      await launchSignedIn({ apps: HOME_APPS, activities: [] }, new Date(2026, 11, 14, 9, 0));
+      await waitFor(() => {
+        expect(screen.getByTestId('activities-empty-type-button')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByTestId('activities-empty-type-button'));
+      await waitFor(() => {
+        expect(screen.getByTestId('add-activity-form')).toBeTruthy();
+      });
     },
     30_000,
   );

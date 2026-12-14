@@ -18,3 +18,9 @@ export type StarProgress = {
   done: number;
   total: number;
 };
+
+/** What POST /api/activities returns: today's activity (null when today is not a routine day) and the routine if it repeats. */
+export type CreatedActivity = {
+  activity: { id: string; name: string } | null;
+  routine: { id: string; daysOfWeek: number[] } | null;
+};

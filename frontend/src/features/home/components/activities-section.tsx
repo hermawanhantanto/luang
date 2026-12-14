@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { ActivityRow } from '@/features/activities/components/activity-row';
+import { AddActivityButton } from '@/features/activities/components/add-activity-button';
 import type { StarProgress, TodayActivity } from '@/features/activities/types';
 import { EmptyPlan } from './empty-plan';
 import { SectionHeader } from './section-header';
@@ -9,12 +10,13 @@ export type ActivitiesSectionProps = {
   activities: TodayActivity[];
   stars: StarProgress;
   onPlan: () => void;
+  onAdd: () => void;
 };
 
-/** Today's activities in API order (starred first), or the empty plan prompt. */
-export function ActivitiesSection({ activities, stars, onPlan }: ActivitiesSectionProps) {
+/** Today's activities in API order (starred first) with the add button, or the empty plan prompt. */
+export function ActivitiesSection({ activities, stars, onPlan, onAdd }: ActivitiesSectionProps) {
   if (activities.length === 0) {
-    return <EmptyPlan onPlan={onPlan} />;
+    return <EmptyPlan onPlan={onPlan} onType={onAdd} />;
   }
 
   return (
@@ -23,6 +25,7 @@ export function ActivitiesSection({ activities, stars, onPlan }: ActivitiesSecti
       {activities.map((activity) => (
         <ActivityRow key={activity.id} activity={activity} />
       ))}
+      <AddActivityButton onPress={onAdd} />
     </View>
   );
 }

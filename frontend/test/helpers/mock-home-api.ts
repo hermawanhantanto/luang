@@ -40,10 +40,38 @@ function jsonResponse(status: number, data: unknown): Response {
   return response;
 }
 
-/** Builds a fetch mock that serves GET /me, /apps and /activities/today from `data`. */
-export function createHomeFetch(data: HomeApiData) {
-  const fetchMock = jest.fn(async (input: RequestInfo | URL) => {
+/**
+ * Builds a fetch mock that serves GET /me, /apps and /activities/today from `data`,
+ * and appends POST /activities to today's list unless it repeats on other days.
+ */
+export function createHomeFetch(data: HomeApiData, today = 1) {
+  const fetchMock = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    if (url.endsWith('/activities') && init?.method === 'POST') {
+      const body = JSON.parse(String(init.body)) as {
+        name: string;
+        plannedMinutes: number;
+        plannedTime?: string;
+        isPrio: boolean;
+        repeatDays?: number[];
+      };
+      const routine = body.repeatDays ? { id: `r-${data.activities.length}`, daysOfWeek: body.repeatDays } : null;
+      const showsToday = !body.repeatDays || body.repeatDays.includes(today);
+      const activity: TodayActivity = {
+        id: `new-${data.activities.length}`,
+        name: body.name,
+        isPrio: body.isPrio,
+        status: 'PLANNED',
+        plannedTime: body.plannedTime ?? null,
+        plannedMinutes: body.plannedMinutes,
+        actualMinutes: null,
+        routine,
+      };
+      if (showsToday) {
+        data.activities = [...data.activities, activity];
+      }
+      return jsonResponse(201, { activity: showsToday ? activity : null, routine });
+    }
     if (url.endsWith('/me')) {
       return jsonResponse(200, HOME_PROFILE);
     }

@@ -1,11 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RADII } from '@/theme/tokens';
 import { useThemeColors } from '@/theme/use-theme-colors';
@@ -19,7 +13,11 @@ export type BottomSheetProps = {
   children: ReactNode;
 };
 
-/** Accessible bottom sheet with scrim backdrop, grip handle, and rounded-28 top surface. */
+/**
+ * Accessible bottom sheet with scrim backdrop, grip handle, and rounded-28 top surface.
+ * It rises above the keyboard on both platforms, since Android is edge-to-edge and no
+ * longer resizes the window; scrollable content inside should use `flexShrink: 1`.
+ */
 export function BottomSheet({
   visible,
   onClose,
@@ -44,7 +42,7 @@ export function BottomSheet({
     >
       <KeyboardAvoidingView
         style={{ flex: 1, justifyContent: 'flex-end' }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
       >
         <Pressable
           testID={testID ? `${testID}-backdrop` : 'bottom-sheet-backdrop'}
@@ -75,6 +73,7 @@ export function BottomSheet({
             gap: 16,
             borderTopWidth: 1,
             borderColor: colors.border,
+            maxHeight: '92%',
           }}
         >
           <View style={{ alignItems: 'center', marginBottom: 4 }}>

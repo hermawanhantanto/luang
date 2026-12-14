@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { isoWeekday } from '@/features/activities/add-activity.helpers';
+import { AddActivitySheet } from '@/features/activities/components/add-activity-sheet';
 import { openUsageAccess } from '@/features/limits/usage-source';
 import { formatLongDate } from '@/lib/format';
 import { useThemeColors } from '@/theme/use-theme-colors';
@@ -27,6 +29,9 @@ export function HomeScreen({ now = new Date() }: HomeScreenProps) {
   const colors = useThemeColors();
   const hideBalance = useHomeUiStore((state) => state.hideBalance);
   const toggleBalance = useHomeUiStore((state) => state.toggleBalance);
+  const activeSheet = useHomeUiStore((state) => state.activeSheet);
+  const openSheet = useHomeUiStore((state) => state.openSheet);
+  const closeSheet = useHomeUiStore((state) => state.closeSheet);
   const home = useHomeData(now);
 
   const dayPart = getDayPart(now);
@@ -79,13 +84,24 @@ export function HomeScreen({ now = new Date() }: HomeScreenProps) {
                   void openUsageAccess();
                 }}
               />
-              <ActivitiesSection activities={home.activities} stars={home.starProgress} onPlan={openVoice} />
+              <ActivitiesSection
+                activities={home.activities}
+                stars={home.starProgress}
+                onPlan={openVoice}
+                onAdd={() => openSheet('add-activity')}
+              />
             </View>
           </>
         ) : null}
       </ScrollView>
 
       {showContent ? <VoiceFab dayPart={dayPart} onPress={openVoice} /> : null}
+
+      <AddActivitySheet
+        visible={activeSheet === 'add-activity'}
+        today={isoWeekday(now)}
+        onClose={closeSheet}
+      />
     </SafeAreaView>
   );
 }
