@@ -12,6 +12,7 @@ import { HealthModule } from './health/health.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { UsersModule } from './users/users.module.js';
 import { AppsModule } from './apps/apps.module.js';
+import { ActivitiesModule } from './activities/activities.module.js';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { AppsModule } from './apps/apps.module.js';
     AuthModule,
     UsersModule,
     AppsModule,
+    ActivitiesModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

@@ -1,0 +1,24 @@
+import type { Prisma } from '../generated/prisma/client.js';
+import type { activitySelect, routineSelect } from './activities.constants.js';
+
+/** An activity row as selected by `activitySelect`. */
+export type ActivityRow = Prisma.ActivityGetPayload<{
+  select: typeof activitySelect;
+}>;
+
+/** An activity as sent to the client, with `date` as `YYYY-MM-DD`. */
+export type ActivityView = Omit<ActivityRow, 'date'> & { date: string };
+
+/** A routine as sent to the client. */
+export type RoutineView = Prisma.RoutineGetPayload<{
+  select: typeof routineSelect;
+}>;
+
+/**
+ * What `POST /api/activities` returns. `routine` is set when the activity
+ * repeats; `activity` is `null` when today is not one of the routine's days.
+ */
+export type CreatedActivity = {
+  activity: ActivityView | null;
+  routine: RoutineView | null;
+};
