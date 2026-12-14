@@ -79,7 +79,7 @@ src/
     days.module.ts
     days.controller.ts        ← today and history, mood and journal
     days.service.ts           ← day summary, streak and freeze rules
-    days.scheduler.ts         ← 03:00 day close per user time zone
+    days.scheduler.ts         ← midnight day close per user time zone
     days.schemas.ts           ← Zod: checkInSchema
     days.service.spec.ts
 

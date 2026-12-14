@@ -17,3 +17,9 @@ export function yearsAgo(years: number, now: Date = new Date()): Date {
   date.setUTCFullYear(date.getUTCFullYear() - years);
   return date;
 }
+
+/** ISO weekday of a date-only value: 1 is Monday, 7 is Sunday. */
+export function isoWeekday(date: Date): number {
+  const weekday = date.getUTCDay() || 7;
+  return weekday;
+}

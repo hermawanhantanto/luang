@@ -156,8 +156,8 @@ model Activity {
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   routine Routine? @relation(fields: [routineId], references: [id], onDelete: SetNull)
 
+  @@unique([routineId, date])
   @@index([userId, date])
-  @@index([routineId])
   @@map("activities")
 }
 
