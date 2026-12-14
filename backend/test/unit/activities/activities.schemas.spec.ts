@@ -1,4 +1,8 @@
-import { createActivitySchema } from '@src/activities/activities.schemas.js';
+import {
+  activityIdSchema,
+  createActivitySchema,
+  updateActivitySchema,
+} from '@src/activities/activities.schemas.js';
 
 const baca = { name: 'Baca 20 halaman', plannedMinutes: 30 };
 
@@ -97,5 +101,64 @@ describe('createActivitySchema', () => {
         'Each repeat day can only be sent once',
       );
     });
+  });
+});
+
+describe('updateActivitySchema', () => {
+  /** Returns the first validation message, as the API would send it. */
+  const updateError = (input: unknown) => {
+    const result = updateActivitySchema.safeParse(input);
+    return result.success ? undefined : result.error.issues[0]?.message;
+  };
+
+  it('accepts DONE with the time spent', () => {
+    expect(
+      updateActivitySchema.parse({ status: 'DONE', actualMinutes: 30 }),
+    ).toEqual({ status: 'DONE', actualMinutes: 30 });
+  });
+
+  it('accepts PLANNED and drops any time sent with it', () => {
+    expect(
+      updateActivitySchema.parse({ status: 'PLANNED', actualMinutes: 30 }),
+    ).toEqual({ status: 'PLANNED' });
+  });
+
+  it('drops the name, plan and star so they cannot be edited', () => {
+    expect(
+      updateActivitySchema.parse({
+        status: 'DONE',
+        actualMinutes: 30,
+        name: 'Ganti nama',
+        plannedTime: '09:00',
+        isPrio: false,
+      }),
+    ).toEqual({ status: 'DONE', actualMinutes: 30 });
+  });
+
+  it.each([undefined, 'SKIPPED', 'done'])('rejects status %s', (status) => {
+    expect(updateError({ status, actualMinutes: 30 })).toBe(
+      'Status must be DONE or PLANNED',
+    );
+  });
+
+  it.each([
+    [undefined, 'Actual minutes must be a whole number'],
+    [0, 'Actual minutes must be at least 1'],
+    [1441, 'Actual minutes must be at most 1440'],
+    [2.5, 'Actual minutes must be a whole number'],
+  ])('rejects DONE with %s actual minutes', (actualMinutes, message) => {
+    expect(updateError({ status: 'DONE', actualMinutes })).toBe(message);
+  });
+});
+
+describe('activityIdSchema', () => {
+  it('accepts a UUID v7', () => {
+    const id = '019b1c3e-7a2b-7c4d-8e5f-0a1b2c3d4e5f';
+
+    expect(activityIdSchema.parse(id)).toBe(id);
+  });
+
+  it('rejects anything else', () => {
+    expect(activityIdSchema.safeParse('123').success).toBe(false);
   });
 });

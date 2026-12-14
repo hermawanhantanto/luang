@@ -1,5 +1,5 @@
 import { toIsoDate } from '../common/utils/dates.js';
-import type { CreateActivity } from './activities.schemas.js';
+import type { CreateActivity, UpdateActivity } from './activities.schemas.js';
 import type {
   ActivityRow,
   ActivityView,
@@ -31,4 +31,17 @@ export function routineToActivity(
 ) {
   const activity = { ...fields, routineId: id, userId, date };
   return activity;
+}
+
+/** The columns a tick or untick writes: ticking records the time and when. */
+export function statusChange(input: UpdateActivity, now: Date) {
+  const change =
+    input.status === 'DONE'
+      ? {
+          status: input.status,
+          actualMinutes: input.actualMinutes,
+          doneAt: now,
+        }
+      : { status: input.status, actualMinutes: null, doneAt: null };
+  return change;
 }

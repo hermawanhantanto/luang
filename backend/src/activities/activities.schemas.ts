@@ -3,6 +3,7 @@ import {
   FIRST_WEEKDAY,
   LAST_WEEKDAY,
   MAX_ACTIVITY_NAME_LENGTH,
+  MAX_ACTUAL_MINUTES,
   MAX_PLANNED_MINUTES,
 } from './activities.constants.js';
 
@@ -49,3 +50,30 @@ export const createActivitySchema = z.object({
 });
 
 export type CreateActivity = z.infer<typeof createActivitySchema>;
+
+/** Route param of `PATCH` and `DELETE /api/activities/:id`. */
+export const activityIdSchema = z.uuid('Activity ID must be a valid ID');
+
+/**
+ * Body of `PATCH /api/activities/:id`: tick it as done with the time spent,
+ * or untick it. Only the status and time can change, never the name or plan.
+ */
+export const updateActivitySchema = z.discriminatedUnion(
+  'status',
+  [
+    z.object({
+      status: z.literal('DONE'),
+      actualMinutes: z
+        .int('Actual minutes must be a whole number')
+        .min(1, 'Actual minutes must be at least 1')
+        .max(
+          MAX_ACTUAL_MINUTES,
+          `Actual minutes must be at most ${MAX_ACTUAL_MINUTES}`,
+        ),
+    }),
+    z.object({ status: z.literal('PLANNED') }),
+  ],
+  'Status must be DONE or PLANNED',
+);
+
+export type UpdateActivity = z.infer<typeof updateActivitySchema>;

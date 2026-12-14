@@ -6,6 +6,16 @@ export const MAX_ACTIVITY_NAME_LENGTH = 100;
 /** A planned duration can't be longer than a day. */
 export const MAX_PLANNED_MINUTES = 1440;
 
+/** Time spent on a ticked activity can't be longer than a day. */
+export const MAX_ACTUAL_MINUTES = 1440;
+
+/** Error messages the activity endpoints send. */
+export const ACTIVITY_ERRORS = {
+  NOT_FOUND: 'Activity not found',
+  DAY_CLOSED:
+    'This day is already closed, so its activities can no longer change',
+} as const;
+
 /** ISO weekday of Monday, the first repeat day. */
 export const FIRST_WEEKDAY = 1;
 

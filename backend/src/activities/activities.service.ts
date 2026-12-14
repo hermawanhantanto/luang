@@ -1,7 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { isoWeekday, todayIn } from '../common/utils/dates.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
+  ACTIVITY_ERRORS,
   activityListOrder,
   activityListSelect,
   activitySelect,
@@ -11,9 +16,10 @@ import {
 import {
   routineToActivity,
   sharedFields,
+  statusChange,
   toActivityView,
 } from './activities.helpers.js';
-import type { CreateActivity } from './activities.schemas.js';
+import type { CreateActivity, UpdateActivity } from './activities.schemas.js';
 import type { ActivityListItem, CreatedActivity } from './activities.types.js';
 
 @Injectable()
@@ -49,6 +55,47 @@ export class ActivitiesService {
       orderBy: activityListOrder,
     });
     return activities;
+  }
+
+  /** Ticks or unticks one of today's activities and returns it as the list shows it. */
+  async update(
+    userId: string,
+    id: string,
+    input: UpdateActivity,
+  ): Promise<ActivityListItem> {
+    await this.assertChangeable(userId, id);
+    const activity = await this.prisma.activity.update({
+      where: { id },
+      data: statusChange(input, new Date()),
+      select: activityListSelect,
+    });
+    return activity;
+  }
+
+  /** Soft deletes one of today's activities. A routine does not recreate it today. */
+  async remove(userId: string, id: string): Promise<void> {
+    await this.assertChangeable(userId, id);
+    await this.prisma.activity.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+  }
+
+  /**
+   * Throws 404 when the activity is missing, deleted or someone else's, and
+   * 409 when it belongs to a day that has already closed.
+   */
+  private async assertChangeable(userId: string, id: string): Promise<void> {
+    const activity = await this.prisma.activity.findFirst({
+      where: { id, userId, deletedAt: null },
+      select: { date: true, user: { select: { timezone: true } } },
+    });
+    if (!activity) {
+      throw new NotFoundException(ACTIVITY_ERRORS.NOT_FOUND);
+    }
+    if (activity.date.getTime() !== todayIn(activity.user.timezone).getTime()) {
+      throw new ConflictException(ACTIVITY_ERRORS.DAY_CLOSED);
+    }
   }
 
   /** The unique `(routine_id, date)` index makes repeat calls and races insert nothing. */

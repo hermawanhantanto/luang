@@ -27,7 +27,13 @@ const user = { connect: { id: 'user-1' } };
 describe('ActivitiesService', () => {
   const prisma = {
     user: { findUniqueOrThrow: vi.fn() },
-    activity: { create: vi.fn(), createMany: vi.fn(), findMany: vi.fn() },
+    activity: {
+      create: vi.fn(),
+      createMany: vi.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      update: vi.fn(),
+    },
     routine: { create: vi.fn(), findMany: vi.fn() },
   };
   let service: ActivitiesService;
@@ -204,6 +210,75 @@ describe('ActivitiesService', () => {
       expect(
         prisma.activity.createMany.mock.invocationCallOrder[0],
       ).toBeLessThan(prisma.activity.findMany.mock.invocationCallOrder[0]);
+    });
+  });
+
+  describe('update and remove', () => {
+    const owned = { date: monday, user: { timezone: 'Asia/Jakarta' } };
+
+    it('ticks it as done with the time spent and when', async () => {
+      prisma.activity.findFirst.mockResolvedValue(owned);
+      prisma.activity.update.mockResolvedValue({ id: 'activity-1' });
+
+      await service.update('user-1', 'activity-1', {
+        status: 'DONE',
+        actualMinutes: 45,
+      });
+
+      expect(prisma.activity.findFirst.mock.calls[0][0].where).toEqual({
+        id: 'activity-1',
+        userId: 'user-1',
+        deletedAt: null,
+      });
+      expect(prisma.activity.update.mock.calls[0][0].data).toEqual({
+        status: 'DONE',
+        actualMinutes: 45,
+        doneAt: new Date('2026-12-13T18:00:00Z'),
+      });
+    });
+
+    it('unticks it and clears the time', async () => {
+      prisma.activity.findFirst.mockResolvedValue(owned);
+
+      await service.update('user-1', 'activity-1', { status: 'PLANNED' });
+
+      expect(prisma.activity.update.mock.calls[0][0].data).toEqual({
+        status: 'PLANNED',
+        actualMinutes: null,
+        doneAt: null,
+      });
+    });
+
+    it('soft deletes it', async () => {
+      prisma.activity.findFirst.mockResolvedValue(owned);
+
+      await service.remove('user-1', 'activity-1');
+
+      expect(prisma.activity.update).toHaveBeenCalledWith({
+        where: { id: 'activity-1' },
+        data: { deletedAt: new Date('2026-12-13T18:00:00Z') },
+      });
+    });
+
+    it("throws 404 when the activity is not the user's or is gone", async () => {
+      prisma.activity.findFirst.mockResolvedValue(null);
+
+      await expect(service.remove('user-1', 'activity-1')).rejects.toThrow(
+        'Activity not found',
+      );
+      expect(prisma.activity.update).not.toHaveBeenCalled();
+    });
+
+    it('throws 409 for an activity from a closed day', async () => {
+      prisma.activity.findFirst.mockResolvedValue({
+        ...owned,
+        date: new Date('2026-12-13'),
+      });
+
+      await expect(
+        service.update('user-1', 'activity-1', { status: 'PLANNED' }),
+      ).rejects.toThrow('This day is already closed');
+      expect(prisma.activity.update).not.toHaveBeenCalled();
     });
   });
 });
