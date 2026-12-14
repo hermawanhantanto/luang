@@ -36,4 +36,6 @@ appId: com.luang.app
 - assertVisible: "Aplikasi mana yang mau dibatasi?"
 - tapOn:
     id: "limits-submit-button"
-- assertVisible: "Halo, Dimas"
+- assertVisible:
+    id: "home-greeting"
+    text: ".*, Dimas"

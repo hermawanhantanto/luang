@@ -29,6 +29,10 @@ export type ThemeColors = {
   freeze: string;
   freezeSoft: string;
   danger: string;
+  heroTrack: string;
+  heroTrackDot: string;
+  heroDivider: string;
+  cardHairline: string;
 };
 
 /** Light palette tokens from DESIGN.md. */
@@ -54,6 +58,10 @@ export const LIGHT_COLORS: ThemeColors = {
   freeze: '#2F6FD0',
   freezeSoft: '#E3EDFB',
   danger: '#B3352B',
+  heroTrack: 'rgba(244, 245, 240, 0.22)',
+  heroTrackDot: 'rgba(244, 245, 240, 0.4)',
+  heroDivider: 'rgba(244, 245, 240, 0.1)',
+  cardHairline: 'transparent',
 };
 
 /** Dark palette tokens from DESIGN.md. */
@@ -79,6 +87,10 @@ export const DARK_COLORS: ThemeColors = {
   freeze: '#7FB0FF',
   freezeSoft: '#1A2638',
   danger: '#FF7D6E',
+  heroTrack: 'rgba(244, 245, 240, 0.22)',
+  heroTrackDot: 'rgba(244, 245, 240, 0.4)',
+  heroDivider: 'rgba(244, 245, 240, 0.1)',
+  cardHairline: 'rgba(255, 255, 255, 0.05)',
 };
 
 /** Color palettes indexed by resolved theme. */

@@ -1,0 +1,59 @@
+import type { TodayActivity } from '@/features/activities/types';
+import type { TrackedApp } from '@/features/limits/types';
+
+/** Backend data served by the mocked fetch for Home tests. */
+export type HomeApiData = {
+  apps: TrackedApp[];
+  activities: TodayActivity[];
+  failApps?: boolean;
+};
+
+/** Profile returned by GET /api/me in Home tests. */
+export const HOME_PROFILE = {
+  name: 'Dimas',
+  email: 'dimas@example.com',
+  dateOfBirth: '2001-03-14',
+  gender: 'MALE',
+  remainingHours: 270264,
+};
+
+/** Two limited apps: TikTok ends up over its limit with sample usage, Instagram stays safe. */
+export const HOME_APPS: TrackedApp[] = [
+  { id: 'app-1', packageName: 'com.zhiliaoapp.musically', label: 'TikTok', limitMinutes: 30, isActive: true },
+  { id: 'app-2', packageName: 'com.instagram.android', label: 'Instagram', limitMinutes: 45, isActive: true },
+  { id: 'app-3', packageName: 'com.twitter.android', label: 'X', limitMinutes: 20, isActive: false },
+];
+
+/** A done starred activity, a planned starred routine one, and a done unstarred one. */
+export const HOME_ACTIVITIES: TodayActivity[] = [
+  { id: 'act-1', name: 'Kerja', isPrio: true, status: 'DONE', plannedTime: '09:00', plannedMinutes: 180, actualMinutes: 180, routine: { id: 'r-1', daysOfWeek: [1, 2, 3, 4, 5] } },
+  { id: 'act-2', name: 'Baca buku', isPrio: true, status: 'PLANNED', plannedTime: '21:00', plannedMinutes: 30, actualMinutes: null, routine: null },
+  { id: 'act-3', name: 'Lari sore', isPrio: false, status: 'DONE', plannedTime: null, plannedMinutes: 30, actualMinutes: 35, routine: null },
+];
+
+function jsonResponse(status: number, data: unknown): Response {
+  const response = {
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => ({ status: status < 400 ? 'success' : 'error', data, message: 'mock' }),
+  } as Response;
+  return response;
+}
+
+/** Builds a fetch mock that serves GET /me, /apps and /activities/today from `data`. */
+export function createHomeFetch(data: HomeApiData) {
+  const fetchMock = jest.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith('/me')) {
+      return jsonResponse(200, HOME_PROFILE);
+    }
+    if (url.endsWith('/apps')) {
+      return data.failApps ? jsonResponse(500, null) : jsonResponse(200, data.apps);
+    }
+    if (url.endsWith('/activities/today')) {
+      return jsonResponse(200, data.activities);
+    }
+    return jsonResponse(404, null);
+  });
+  return fetchMock;
+}

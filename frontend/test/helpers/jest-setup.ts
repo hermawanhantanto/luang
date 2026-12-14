@@ -45,6 +45,7 @@ jest.mock('expo-network', () => ({
 }));
 
 jest.mock('expo-status-bar', () => ({
+  ...jest.requireActual('expo-status-bar'),
   StatusBar: () => null,
 }));
 
