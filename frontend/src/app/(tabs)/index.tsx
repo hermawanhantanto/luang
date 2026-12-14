@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { AppText } from '@/components/ui/text';
 import { useSessionStore } from '@/features/auth/session.store';
 import { clearTokens } from '@/features/auth/token-storage';
+import { formatIndonesianNumber } from '@/lib/format';
 import { queryClient } from '@/lib/query-client';
 import { useThemeColors } from '@/theme/use-theme-colors';
 
-/** Authenticated landing placeholder confirming successful sign-in or sign-up. */
+/** Authenticated landing placeholder confirming successful sign-in and onboarding. */
 export default function HomePlaceholderRoute() {
   const user = useSessionStore((state) => state.user);
   const setUnauthenticated = useSessionStore((state) => state.setUnauthenticated);
@@ -36,6 +37,11 @@ export default function HomePlaceholderRoute() {
           {user?.email ? (
             <AppText variant="footnote" tone="muted">
               {user.email}
+            </AppText>
+          ) : null}
+          {typeof user?.remainingHours === 'number' ? (
+            <AppText variant="callout" tone="primaryInk" tabular>
+              Sisa waktu sadar: {formatIndonesianNumber(user.remainingHours)} jam
             </AppText>
           ) : null}
         </View>

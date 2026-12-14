@@ -73,7 +73,13 @@ describe('SignInScreen', () => {
       .mockResolvedValueOnce(
         mockJsonResponse(200, {
           status: 'success',
-          data: { name: 'Dimas', email: 'dimas@example.com' },
+          data: {
+            name: 'Dimas',
+            email: 'dimas@example.com',
+            dateOfBirth: '2001-03-14',
+            gender: 'MALE',
+            remainingHours: 270280,
+          },
           message: 'Success',
         }),
       );
