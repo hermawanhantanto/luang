@@ -85,7 +85,7 @@ describe('Auth refresh interceptor end-to-end flows', () => {
 
       await waitFor(() => {
         expect(screen.getByTestId('home-screen')).toBeTruthy();
-        expect(screen.getByText('Halo, Dimas')).toBeTruthy();
+        expect(screen.getByTestId('home-greeting')).toHaveTextContent(/, Dimas$/);
       });
 
       expect(refreshCalls).toBe(1);

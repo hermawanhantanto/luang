@@ -13,4 +13,5 @@ appId: com.luang.app
 - inputText: "Password1!"
 - tapOn:
     id: "signin-submit-button"
-- assertVisible: "Halo,"
+- assertVisible:
+    id: "home-screen"

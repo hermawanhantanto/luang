@@ -1,0 +1,94 @@
+# Add an activity and a routine from Home, tick and untick it, then delete it, on a development build against a running backend.
+# Needs a seeded user dimas@example.com / Password1! who finished onboarding.
+appId: com.luang.app
+---
+- runFlow: sign-in.yaml
+- extendedWaitUntil:
+    visible:
+      id: "balance-card"
+    timeout: 15000
+
+# One-off activity with a custom duration and a start time
+- scrollUntilVisible:
+    element:
+      id: "add-activity-button"
+    direction: DOWN
+- tapOn:
+    id: "add-activity-button"
+- assertVisible: "Aktivitas baru"
+- tapOn:
+    id: "add-activity-submit"
+- assertVisible: "Kasih nama dulu, misalnya \"Baca 20 halaman\"."
+- tapOn:
+    id: "add-name-input"
+- inputText: "Maestro jalan sore"
+- tapOn:
+    id: "add-duration-custom"
+- tapOn:
+    id: "add-duration-hours"
+- inputText: "1"
+- tapOn:
+    id: "add-duration-minutes"
+- inputText: "15"
+- tapOn:
+    id: "add-time-input"
+- inputText: "1730"
+- hideKeyboard
+- tapOn:
+    id: "add-star-switch"
+- tapOn:
+    id: "add-activity-submit"
+- assertVisible: "Maestro jalan sore ditambahkan"
+- scrollUntilVisible:
+    element:
+      text: "Maestro jalan sore"
+    direction: DOWN
+- assertVisible: "17.30 · Rencana 1j 15m"
+
+# Daily routine
+- scrollUntilVisible:
+    element:
+      id: "add-activity-button"
+    direction: DOWN
+- tapOn:
+    id: "add-activity-button"
+- tapOn:
+    id: "add-name-input"
+- inputText: "Maestro baca"
+- hideKeyboard
+- tapOn:
+    id: "add-repeat-switch"
+- tapOn:
+    id: "add-repeat-daily"
+- assertVisible: "Hari ini juga masuk daftar.*"
+- tapOn:
+    id: "add-activity-submit"
+- assertVisible: "Maestro baca ditambahkan, berulang tiap hari"
+- scrollUntilVisible:
+    element:
+      text: "Rencana 30m · Tiap hari"
+    direction: DOWN
+
+# Tick the one-off activity with how long it took, then untick it
+- scrollUntilVisible:
+    element:
+      text: "Centang: Maestro jalan sore"
+    direction: DOWN
+- tapOn: "Centang: Maestro jalan sore"
+- assertVisible: "Berapa lama tadi? Rencananya 1j 15m."
+- tapOn:
+    id: "tick-duration-60"
+- tapOn:
+    id: "tick-activity-submit"
+- assertVisible: "17.30 · Tercatat 1j"
+- tapOn: "Batalkan centang: Maestro jalan sore"
+- assertVisible: "Maestro jalan sore batal dicentang"
+- assertVisible: "17.30 · Rencana 1j 15m"
+
+# Delete the one-off activity from its options sheet
+- tapOn: "Maestro jalan sore.*"
+- assertVisible: "Hapus aktivitas"
+- tapOn:
+    id: "activity-delete-button"
+- assertVisible: "Maestro jalan sore dihapus"
+- assertNotVisible: "17.30 · Rencana 1j 15m"

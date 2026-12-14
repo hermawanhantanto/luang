@@ -136,6 +136,7 @@ src/
 
 - `src/app/` imports only from `src/features/`, `src/theme/`, `src/lib/` and navigation components. No API calls or business logic in route files.
 - `src/features/<domain>/` stays self-contained. Shared primitives belong in `src/components/ui/` or `src/lib/`.
+- `src/features/home/` is the one composing feature: it may import queries, helpers and row components from `activities`, `limits` and `auth` to build Beranda. Other features stay independent of each other.
 - `src/components/ui/` never imports from `src/features/` or `src/lib/api-client`.
 - Only `src/features/limits/` and `src/features/onboarding/` import `modules/usage-stats`, keeping native calls behind a narrow TypeScript boundary that is easy to mock in tests.
 

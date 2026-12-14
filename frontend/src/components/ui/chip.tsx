@@ -11,6 +11,8 @@ export type ChipProps = {
   onPress: () => void;
   accessibilityLabel?: string;
   testID?: string;
+  /** Use 'radio' when the chip is one choice in a radiogroup. */
+  role?: 'button' | 'radio';
 };
 
 /** 44dp selectable pill chip with ink fill when active. */
@@ -20,6 +22,7 @@ export function Chip({
   onPress,
   accessibilityLabel,
   testID,
+  role = 'button',
 }: ChipProps) {
   const { colors, scheme } = useTheme();
   const isDark = scheme === 'dark';
@@ -34,9 +37,10 @@ export function Chip({
   return (
     <Pressable
       testID={testID}
-      accessibilityRole="button"
+      accessibilityRole={role}
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ selected }}
+      accessibilityState={role === 'radio' ? { checked: selected } : { selected }}
+      hitSlop={4}
       onPress={handlePress}
       style={({ pressed }) => ({
         minWidth: 64,

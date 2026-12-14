@@ -14,11 +14,18 @@ export type TodayAppUsage = {
   usedMinutes: number;
 };
 
+/** One installed Android app's launcher icon as a PNG data URI, or null when unavailable. */
+export type AppIcon = {
+  packageName: string;
+  iconUri: string | null;
+};
+
 type UsageStatsNativeModule = {
   hasUsageAccess: () => Promise<boolean>;
   openUsageAccessSettings: () => Promise<boolean>;
   getAppUsageAverages: (days: number) => Promise<DeviceAppUsage[]>;
   getTodayUsage: (sinceEpochMs: number) => Promise<TodayAppUsage[]>;
+  getAppIcons: (packageNames: string[]) => Promise<AppIcon[]>;
 };
 
 const nativeModule =
@@ -68,4 +75,13 @@ export async function getTodayUsage(
   }
   const usage = await nativeModule.getTodayUsage(sinceEpochMs);
   return usage;
+}
+
+/** Loads launcher icons for the given Android package names; missing apps get a null icon. */
+export async function getAppIcons(packageNames: string[]): Promise<AppIcon[]> {
+  if (!nativeModule || packageNames.length === 0) {
+    return [];
+  }
+  const icons = await nativeModule.getAppIcons(packageNames);
+  return icons;
 }
