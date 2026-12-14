@@ -3,6 +3,9 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { isoWeekday } from '@/features/activities/add-activity.helpers';
 import { AddActivitySheet } from '@/features/activities/components/add-activity-sheet';
+import { TickActivitySheet } from '@/features/activities/components/tick-activity-sheet';
+import type { TodayActivity } from '@/features/activities/types';
+import { useUntickActivity } from '@/features/activities/use-untick-activity';
 import { openUsageAccess } from '@/features/limits/usage-source';
 import { formatLongDate } from '@/lib/format';
 import { useThemeColors } from '@/theme/use-theme-colors';
@@ -33,6 +36,7 @@ export function HomeScreen({ now = new Date() }: HomeScreenProps) {
   const openSheet = useHomeUiStore((state) => state.openSheet);
   const closeSheet = useHomeUiStore((state) => state.closeSheet);
   const home = useHomeData(now);
+  const untick = useUntickActivity();
 
   const dayPart = getDayPart(now);
   const remainingHours = home.profile?.remainingHours ?? null;
@@ -43,6 +47,17 @@ export function HomeScreen({ now = new Date() }: HomeScreenProps) {
     router.push(dayPart === 'night' ? '/voice/recap' : '/voice/plan');
   };
 
+  const checkActivity = (activity: TodayActivity) => {
+    if (activity.status === 'DONE') {
+      untick(activity);
+      return;
+    }
+    openSheet({ kind: 'tick', activityId: activity.id });
+  };
+
+  const tickingId = activeSheet?.kind === 'tick' ? activeSheet.activityId : null;
+  const ticking =
+    home.activities.find((activity) => activity.id === tickingId && activity.status === 'PLANNED') ?? null;
   const showContent = !home.isError && !home.isLoading;
 
   return (
@@ -88,7 +103,8 @@ export function HomeScreen({ now = new Date() }: HomeScreenProps) {
                 activities={home.activities}
                 stars={home.starProgress}
                 onPlan={openVoice}
-                onAdd={() => openSheet('add-activity')}
+                onAdd={() => openSheet({ kind: 'add-activity' })}
+                onCheck={checkActivity}
               />
             </View>
           </>
@@ -98,10 +114,12 @@ export function HomeScreen({ now = new Date() }: HomeScreenProps) {
       {showContent ? <VoiceFab dayPart={dayPart} onPress={openVoice} /> : null}
 
       <AddActivitySheet
-        visible={activeSheet === 'add-activity'}
+        visible={activeSheet?.kind === 'add-activity'}
         today={isoWeekday(now)}
         onClose={closeSheet}
       />
+
+      <TickActivitySheet activity={ticking} activities={home.activities} onClose={closeSheet} />
     </SafeAreaView>
   );
 }

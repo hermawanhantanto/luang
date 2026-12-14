@@ -1,5 +1,5 @@
 import { CheckIcon, StarIcon } from 'phosphor-react-native';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { AppText } from '@/components/ui/text';
 import { formatDuration } from '@/lib/format';
 import { RADII } from '@/theme/tokens';
@@ -10,10 +10,11 @@ import type { TodayActivity } from '../types';
 /** Props for one activity row on Home. */
 export type ActivityRowProps = {
   activity: TodayActivity;
+  onCheck: (activity: TodayActivity) => void;
 };
 
-/** Read-only activity row: check circle, name with star, time/plan/repeat line, and minutes. */
-export function ActivityRow({ activity }: ActivityRowProps) {
+/** Activity row: check circle that ticks or unticks, name with star, time/plan/repeat line, and minutes. */
+export function ActivityRow({ activity, onCheck }: ActivityRowProps) {
   const colors = useThemeColors();
   const done = isDone(activity);
   const minutes = activityMinutes(activity);
@@ -36,9 +37,15 @@ export function ActivityRow({ activity }: ActivityRowProps) {
         borderColor: colors.cardHairline,
       }}
     >
-      <View
+      <Pressable
         testID={`activity-check-${activity.id}`}
-        style={{
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: done }}
+        accessibilityLabel={`${done ? 'Batalkan centang' : 'Centang'}: ${activity.name}`}
+        hitSlop={11}
+        onPress={() => onCheck(activity)}
+        style={({ pressed }) => ({
+          opacity: pressed ? 0.6 : 1,
           width: 26,
           height: 26,
           borderRadius: RADII.pill,
@@ -47,10 +54,10 @@ export function ActivityRow({ activity }: ActivityRowProps) {
           backgroundColor: done ? colors.primary : 'transparent',
           borderWidth: done ? 0 : 2,
           borderColor: colors.control,
-        }}
+        })}
       >
         {done ? <CheckIcon size={14} weight="bold" color={colors.onPrimary} /> : null}
-      </View>
+      </Pressable>
 
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

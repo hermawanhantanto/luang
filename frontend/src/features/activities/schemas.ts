@@ -9,6 +9,41 @@ import {
 /** Duration choices on the add form: a preset in minutes, or "custom" for hours and minutes. */
 export const durationChoiceSchema = z.enum(['15', '30', '60', '120', 'custom']);
 
+/** Duration fields shared by the add form and the tick sheet. */
+export type DurationValues = {
+  duration: z.infer<typeof durationChoiceSchema>;
+  customHours: string;
+  customMinutes: string;
+};
+
+/** Checks the "Lainnya" hours and minutes: whole numbers, minutes under 60, 1 minute to 24 hours. */
+export function refineCustomDuration(values: DurationValues, context: z.RefinementCtx): void {
+  if (values.duration !== 'custom') {
+    return;
+  }
+  const addIssue = (message: string) => {
+    context.addIssue({ code: 'custom', path: ['customHours'], message });
+  };
+  if (!WHOLE_NUMBER_PATTERN.test(values.customHours) || !WHOLE_NUMBER_PATTERN.test(values.customMinutes)) {
+    addIssue('Isi jam dan menit dengan angka bulat.');
+    return;
+  }
+  const hours = Number(values.customHours || 0);
+  const minutes = Number(values.customMinutes || 0);
+  if (minutes > 59) {
+    addIssue('Menit maksimal 59. Ubah sisanya jadi jam.');
+    return;
+  }
+  const total = hours * 60 + minutes;
+  if (total > MAX_PLANNED_MINUTES) {
+    addIssue('Maksimal 24 jam.');
+    return;
+  }
+  if (total < 1) {
+    addIssue('Isi minimal 1 menit.');
+  }
+}
+
 /** Repeat schedule keys on the add form. */
 export const repeatPresetSchema = z.enum(['daily', 'weekdays', 'weekend']);
 
@@ -33,32 +68,7 @@ export const addActivityFormSchema = z
     repeatPreset: repeatPresetSchema,
     isPrio: z.boolean(),
   })
-  .superRefine((values, context) => {
-    if (values.duration !== 'custom') {
-      return;
-    }
-    const addIssue = (message: string) => {
-      context.addIssue({ code: 'custom', path: ['customHours'], message });
-    };
-    if (!WHOLE_NUMBER_PATTERN.test(values.customHours) || !WHOLE_NUMBER_PATTERN.test(values.customMinutes)) {
-      addIssue('Isi jam dan menit dengan angka bulat.');
-      return;
-    }
-    const hours = Number(values.customHours || 0);
-    const minutes = Number(values.customMinutes || 0);
-    if (minutes > 59) {
-      addIssue('Menit maksimal 59. Ubah sisanya jadi jam.');
-      return;
-    }
-    const total = hours * 60 + minutes;
-    if (total > MAX_PLANNED_MINUTES) {
-      addIssue('Maksimal 24 jam.');
-      return;
-    }
-    if (total < 1) {
-      addIssue('Isi minimal 1 menit.');
-    }
-  });
+  .superRefine(refineCustomDuration);
 
 /** Values held by the "Aktivitas baru" form. */
 export type AddActivityFormValues = z.infer<typeof addActivityFormSchema>;
@@ -71,3 +81,20 @@ export type CreateActivityPayload = {
   isPrio: boolean;
   repeatDays?: number[];
 };
+
+/** "Berapa lama tadi?" sheet shown when ticking an activity. */
+export const tickActivityFormSchema = z
+  .object({
+    duration: durationChoiceSchema,
+    customHours: z.string(),
+    customMinutes: z.string(),
+  })
+  .superRefine(refineCustomDuration);
+
+/** Values held by the tick sheet. */
+export type TickActivityFormValues = z.infer<typeof tickActivityFormSchema>;
+
+/** Body of PATCH /api/activities/:id: tick with the minutes spent, or untick. */
+export type UpdateActivityStatusPayload =
+  | { status: 'DONE'; actualMinutes: number }
+  | { status: 'PLANNED' };

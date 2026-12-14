@@ -1,5 +1,5 @@
 import { apiRequest } from '@/lib/api-client';
-import type { CreateActivityPayload } from './schemas';
+import type { CreateActivityPayload, UpdateActivityStatusPayload } from './schemas';
 import type { CreatedActivity, TodayActivity } from './types';
 
 /** Calls GET /api/activities/today: starred first, then by planned time. */
@@ -21,4 +21,17 @@ export async function createActivityRequest(
     authenticated: true,
   });
   return created;
+}
+
+/** Calls PATCH /api/activities/:id to tick an activity with its minutes, or untick it. */
+export async function updateActivityStatusRequest(
+  id: string,
+  payload: UpdateActivityStatusPayload,
+): Promise<TodayActivity> {
+  const activity = await apiRequest<TodayActivity>(`/activities/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: payload,
+    authenticated: true,
+  });
+  return activity;
 }

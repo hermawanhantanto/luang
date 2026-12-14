@@ -6,6 +6,7 @@ export type HomeApiData = {
   apps: TrackedApp[];
   activities: TodayActivity[];
   failApps?: boolean;
+  closedIds?: string[];
 };
 
 /** Profile returned by GET /api/me in Home tests. */
@@ -42,11 +43,26 @@ function jsonResponse(status: number, data: unknown): Response {
 
 /**
  * Builds a fetch mock that serves GET /me, /apps and /activities/today from `data`,
- * and appends POST /activities to today's list unless it repeats on other days.
+ * appends POST /activities to today's list unless it repeats on other days, and applies
+ * PATCH /activities/:id ticks and unticks (409 for ids listed in `closedIds`).
  */
 export function createHomeFetch(data: HomeApiData, today = 1) {
   const fetchMock = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
+    const patchMatch = init?.method === 'PATCH' ? url.match(/\/activities\/([^/]+)$/) : null;
+    if (patchMatch) {
+      const id = decodeURIComponent(patchMatch[1]);
+      if (data.closedIds?.includes(id)) {
+        return jsonResponse(409, null);
+      }
+      const body = JSON.parse(String(init?.body)) as { status: 'DONE' | 'PLANNED'; actualMinutes?: number };
+      data.activities = data.activities.map((activity) =>
+        activity.id === id
+          ? { ...activity, status: body.status, actualMinutes: body.status === 'DONE' ? (body.actualMinutes ?? null) : null }
+          : activity,
+      );
+      return jsonResponse(200, data.activities.find((activity) => activity.id === id));
+    }
     if (url.endsWith('/activities') && init?.method === 'POST') {
       const body = JSON.parse(String(init.body)) as {
         name: string;

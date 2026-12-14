@@ -12,6 +12,12 @@ import {
   type HomeApiData,
 } from '../helpers/mock-home-api';
 
+/** Fetch calls made so far, as `[url, init]`. */
+function fetchCalls(): [string, RequestInit | undefined][] {
+  const calls = (globalThis.fetch as jest.Mock).mock.calls as [string, RequestInit | undefined][];
+  return calls;
+}
+
 async function launchSignedIn(data: HomeApiData, now: Date) {
   jest.useFakeTimers({ now, advanceTimers: true });
   globalThis.fetch = createHomeFetch(data) as unknown as typeof fetch;
@@ -165,6 +171,63 @@ describe('Home (Beranda) integration with the backend', () => {
         expect(screen.getByText('Bersih rumah jadi rutinitas Weekend. Muncul pertama hari Sabtu.')).toBeTruthy();
       });
       expect(screen.queryByText('Bersih rumah')).toBeNull();
+    },
+    30_000,
+  );
+
+  it(
+    'ticks an activity with how long it took, then unticks it',
+    async () => {
+      const data: HomeApiData = { apps: HOME_APPS, activities: [...HOME_ACTIVITIES] };
+      await launchSignedIn(data, new Date(2026, 11, 14, 16, 30));
+
+      await waitFor(() => {
+        expect(screen.getByText('1/2 bintang')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByLabelText('Centang: Baca buku'));
+      await waitFor(() => {
+        expect(screen.getByText('Berapa lama tadi? Rencananya 30m.')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByTestId('tick-duration-60'));
+      await fireEvent.press(screen.getByTestId('tick-activity-submit'));
+
+      await waitFor(() => {
+        expect(screen.getByText('Semua bintang selesai. Tinggal jaga batas sampai malam.')).toBeTruthy();
+      });
+      expect(screen.queryByTestId('tick-activity-sheet')).toBeNull();
+      expect(screen.getByText('2/2 bintang')).toBeTruthy();
+      expect(screen.getByText('21.00 · Tercatat 1j')).toBeTruthy();
+      const patch = fetchCalls().find(([, init]) => init?.method === 'PATCH');
+      expect(patch?.[0]).toMatch(/\/activities\/act-2$/);
+      expect(JSON.parse(String(patch?.[1]?.body))).toEqual({ status: 'DONE', actualMinutes: 60 });
+
+      await fireEvent.press(screen.getByLabelText('Batalkan centang: Baca buku'));
+      await waitFor(() => {
+        expect(screen.getByText('Baca buku batal dicentang')).toBeTruthy();
+      });
+      await waitFor(() => {
+        expect(screen.getByText('1/2 bintang')).toBeTruthy();
+      });
+      expect(screen.getByText('21.00 · Rencana 30m')).toBeTruthy();
+    },
+    30_000,
+  );
+
+  it(
+    'rolls the tick back and explains when the day is already closed',
+    async () => {
+      const data: HomeApiData = { apps: HOME_APPS, activities: [...HOME_ACTIVITIES], closedIds: ['act-3'] };
+      await launchSignedIn(data, new Date(2026, 11, 14, 16, 30));
+
+      await waitFor(() => {
+        expect(screen.getByLabelText('Batalkan centang: Lari sore')).toBeTruthy();
+      });
+      await fireEvent.press(screen.getByLabelText('Batalkan centang: Lari sore'));
+
+      await waitFor(() => {
+        expect(screen.getByText('Hari ini sudah ditutup, jadi aktivitasnya tidak bisa diubah lagi.')).toBeTruthy();
+      });
+      expect(screen.getByLabelText('Batalkan centang: Lari sore')).toBeChecked();
     },
     30_000,
   );

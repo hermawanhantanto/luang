@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
-/** Bottom sheets Home can open. */
-export type HomeSheet = 'add-activity';
+/** Bottom sheets Home can open: the add form, or the tick sheet for one activity. */
+export type HomeSheet = { kind: 'add-activity' } | { kind: 'tick'; activityId: string };
 
 type HomeUiState = {
   hideBalance: boolean;

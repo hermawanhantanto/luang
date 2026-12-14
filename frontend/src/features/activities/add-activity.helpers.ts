@@ -1,4 +1,5 @@
 import { DAY_NAMES, REPEAT_PRESETS } from './constants';
+import { resolveDurationMinutes } from './duration.helpers';
 import type { AddActivityFormValues, CreateActivityPayload } from './schemas';
 import type { CreatedActivity } from './types';
 
@@ -23,21 +24,11 @@ export function describeRepeatHint(days: readonly number[], today: number): stri
   return hint;
 }
 
-/** Planned minutes from a preset chip, or from the custom hours and minutes fields. */
-export function resolvePlannedMinutes(values: AddActivityFormValues): number {
-  if (values.duration !== 'custom') {
-    const preset = Number(values.duration);
-    return preset;
-  }
-  const minutes = Number(values.customHours || 0) * 60 + Number(values.customMinutes || 0);
-  return minutes;
-}
-
 /** Turns validated form values into the POST /api/activities body. */
 export function buildCreateActivityPayload(values: AddActivityFormValues): CreateActivityPayload {
   const payload: CreateActivityPayload = {
     name: values.name.trim(),
-    plannedMinutes: resolvePlannedMinutes(values),
+    plannedMinutes: resolveDurationMinutes(values),
     isPrio: values.isPrio,
     ...(values.plannedTime ? { plannedTime: values.plannedTime } : {}),
     ...(values.repeat ? { repeatDays: [...REPEAT_PRESETS[values.repeatPreset].days] } : {}),

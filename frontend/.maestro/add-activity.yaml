@@ -1,4 +1,4 @@
-# Add an activity and a routine from Home on a development build against a running backend.
+# Add an activity and a routine from Home, then tick and untick it, on a development build against a running backend.
 # Needs a seeded user dimas@example.com / Password1! who finished onboarding.
 appId: com.luang.app
 ---
@@ -68,3 +68,19 @@ appId: com.luang.app
     element:
       text: "Rencana 30m · Tiap hari"
     direction: DOWN
+
+# Tick the one-off activity with how long it took, then untick it
+- scrollUntilVisible:
+    element:
+      text: "Centang: Maestro jalan sore"
+    direction: DOWN
+- tapOn: "Centang: Maestro jalan sore"
+- assertVisible: "Berapa lama tadi? Rencananya 1j 15m."
+- tapOn:
+    id: "tick-duration-60"
+- tapOn:
+    id: "tick-activity-submit"
+- assertVisible: "17.30 · Tercatat 1j"
+- tapOn: "Batalkan centang: Maestro jalan sore"
+- assertVisible: "Maestro jalan sore batal dicentang"
+- assertVisible: "17.30 · Rencana 1j 15m"

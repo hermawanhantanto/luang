@@ -11,10 +11,11 @@ export type ActivitiesSectionProps = {
   stars: StarProgress;
   onPlan: () => void;
   onAdd: () => void;
+  onCheck: (activity: TodayActivity) => void;
 };
 
 /** Today's activities in API order (starred first) with the add button, or the empty plan prompt. */
-export function ActivitiesSection({ activities, stars, onPlan, onAdd }: ActivitiesSectionProps) {
+export function ActivitiesSection({ activities, stars, onPlan, onAdd, onCheck }: ActivitiesSectionProps) {
   if (activities.length === 0) {
     return <EmptyPlan onPlan={onPlan} onType={onAdd} />;
   }
@@ -23,7 +24,7 @@ export function ActivitiesSection({ activities, stars, onPlan, onAdd }: Activiti
     <View testID="activities-section" style={{ gap: 8 }}>
       <SectionHeader title="Aktivitas" trailing={`${stars.done}/${stars.total} bintang`} />
       {activities.map((activity) => (
-        <ActivityRow key={activity.id} activity={activity} />
+        <ActivityRow key={activity.id} activity={activity} onCheck={onCheck} />
       ))}
       <AddActivityButton onPress={onAdd} />
     </View>

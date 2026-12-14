@@ -83,7 +83,7 @@ export function AddActivityForm({ today, onSaved }: AddActivityFormProps) {
 
       <View style={{ gap: 8 }}>
         <FieldLabel text="Durasi rencana" />
-        <DurationField control={control} error={errors.customHours?.message} />
+        <DurationField control={control} label="Durasi rencana" testIDPrefix="add-duration" error={errors.customHours?.message} />
       </View>
 
       <Controller

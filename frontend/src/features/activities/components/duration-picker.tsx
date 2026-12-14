@@ -6,9 +6,9 @@ import { formatDuration } from '@/lib/format';
 import { FONTS, RADII } from '@/theme/tokens';
 import { useThemeColors } from '@/theme/use-theme-colors';
 import { DURATION_PRESETS } from '../constants';
-import type { AddActivityFormValues } from '../schemas';
+import type { DurationValues } from '../schemas';
 
-type DurationChoice = AddActivityFormValues['duration'];
+type DurationChoice = DurationValues['duration'];
 
 /** Props for the planned-duration picker. */
 export type DurationPickerProps = {
@@ -16,6 +16,10 @@ export type DurationPickerProps = {
   customHours: string;
   customMinutes: string;
   error?: string;
+  /** Spoken name of the chip group. */
+  label: string;
+  /** Prefix for chip, input and error test IDs. */
+  testIDPrefix: string;
   onChoiceChange: (choice: DurationChoice) => void;
   onCustomHoursChange: (value: string) => void;
   onCustomMinutesChange: (value: string) => void;
@@ -68,6 +72,8 @@ export function DurationPicker({
   customHours,
   customMinutes,
   error,
+  label,
+  testIDPrefix,
   onChoiceChange,
   onCustomHoursChange,
   onCustomMinutesChange,
@@ -76,28 +82,28 @@ export function DurationPicker({
 
   return (
     <View style={{ gap: 12 }}>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Durasi rencana" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {DURATION_PRESETS.map((minutes) => (
           <Chip
             role="radio"
             key={minutes}
-            testID={`add-duration-${minutes}`}
+            testID={`${testIDPrefix}-${minutes}`}
             label={formatDuration(minutes)}
             selected={choice === String(minutes)}
             onPress={() => onChoiceChange(String(minutes) as DurationChoice)}
           />
         ))}
-        <Chip role="radio" testID="add-duration-custom" label="Lainnya" selected={isCustom} onPress={() => onChoiceChange('custom')} />
+        <Chip role="radio" testID={`${testIDPrefix}-custom`} label="Lainnya" selected={isCustom} onPress={() => onChoiceChange('custom')} />
       </View>
 
       {isCustom ? (
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <UnitInput testID="add-duration-hours" label="Jam" unit="jam" value={customHours} onChangeText={onCustomHoursChange} hasError={Boolean(error)} />
-            <UnitInput testID="add-duration-minutes" label="Menit" unit="menit" value={customMinutes} onChangeText={onCustomMinutesChange} hasError={Boolean(error)} />
+            <UnitInput testID={`${testIDPrefix}-hours`} label="Jam" unit="jam" value={customHours} onChangeText={onCustomHoursChange} hasError={Boolean(error)} />
+            <UnitInput testID={`${testIDPrefix}-minutes`} label="Menit" unit="menit" value={customMinutes} onChangeText={onCustomMinutesChange} hasError={Boolean(error)} />
           </View>
           {error ? (
-            <FieldError testID="add-duration-error" message={error} />
+            <FieldError testID={`${testIDPrefix}-error`} message={error} />
           ) : (
             <AppText variant="footnote" tone="muted">
               Maksimal 24 jam.
