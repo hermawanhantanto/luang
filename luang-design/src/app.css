@@ -429,3 +429,23 @@
   .life-cell, .act-check.is-pop::before, .finish-badge, .burst span, .sheet, .scrim, .skel, .orb-ring, .wave path, .caret, .thinking i, .btn.is-busy i { animation: none; }
   .burst { display: none; }
 }
+
+/* Activity row body opens the activity sheet; the check stays its own target */
+.act-body { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); padding-block: var(--space-1); text-align: left; color: inherit; border-radius: var(--radius-sm); }
+button.act-body:active { background: var(--color-surface-2); }
+.btn-danger { background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface)); color: var(--color-danger); }
+.btn-danger:hover { background: color-mix(in srgb, var(--color-danger) 18%, var(--color-surface)); }
+
+/* Add form: repeat options show only when Ulangi is on */
+.add-sheet .repeat-opts { display: none; }
+.add-sheet.is-repeat .repeat-opts { display: grid; }
+
+/* Duration picker: "Lainnya" reveals hours and minutes, up to 24 hours */
+.dur-pick { display: grid; gap: var(--space-3); }
+.dur-custom { display: none; gap: var(--space-2); }
+.dur-pick:has(.dur-chip[data-other].is-on) .dur-custom { display: grid; }
+.dur-inputs { display: flex; gap: var(--space-3); }
+.dur-unit { flex: 1; display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font: var(--type-footnote-weight) var(--type-footnote-size)/1 var(--type-footnote-family); }
+.dur-unit .input { flex: 1; min-width: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.dur-custom.is-error .input { border-color: var(--color-danger); }
+.dur-custom.is-error .dur-help { display: none; }
