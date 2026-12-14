@@ -56,7 +56,7 @@ src/
     api-client.ts                       ← fetch wrapper, { status, data, message } unwrapping, single-flight token refresh
     query-client.ts                     ← TanStack QueryClient wired to AppState (focusManager) and expo-network (onlineManager)
     kv-storage.ts                       ← tiny non-sensitive device flags (hideBalanceDefault, pending audio URI)
-    format.ts                           ← Indonesian formatters (270.284, 06.45, 1j 30m) and 03:00 day boundary
+    format.ts                           ← Indonesian formatters (270.284, 06.45, 1j 30m) and midnight day boundary
 
   components/
     ui/                                 ← pure DESIGN.md primitives (zero API or feature imports)
@@ -86,10 +86,10 @@ src/
       screens/                          ← WelcomeScreen, LifeSetupScreen, RevealScreen, PermissionsScreen, LimitsSetupScreen
 
     home/
-      api.ts                            ← GET today's summary (balance, streak, limits, activities, grace state)
+      api.ts                            ← GET today's summary (balance, streak, limits, activities)
       queries.ts                        ← homeKeys + useTodayQuery
       ui.store.ts                       ← Zustand: hideBalance toggle, active sheet state
-      components/                       ← BalanceCard, StreakChip, GoalPills, GracePromptBanner, FinishLineCard, ContextualFab
+      components/                       ← BalanceCard, StreakChip, GoalPills, FinishLineCard, ContextualFab
       screens/                          ← HomeScreen
 
     activities/
@@ -127,7 +127,7 @@ src/
       screens/                          ← SettingsScreen
 
     notifications/
-      channels.ts                       ← Android channels (limits, reminders, grace)
+      channels.ts                       ← Android channels (limits, reminders)
       scheduler.ts                      ← morning and night local reminders via expo-notifications
       listeners.ts                      ← notification tap/action deep-link handling
 ```
@@ -204,7 +204,7 @@ Tests live in `frontend/test/`, apart from the feature code, mirroring `backend/
 test/
   unit/                                 ← mirrors src/, pure logic & infra: npm test
     lib/api-client.spec.ts              ← verifies single-flight refresh mutex & envelope unwrapping
-    lib/format.spec.ts                  ← Indonesian numbers, durations, times, 03:00 day boundary
+    lib/format.spec.ts                  ← Indonesian numbers, durations, times, midnight day boundary
     onboarding/life-hours.spec.ts       ← BPS awake-hours math
     auth/auth.schemas.spec.ts
   components/                           ← RNTL component & screen tests (jest-expo)

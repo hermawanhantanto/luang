@@ -21,7 +21,7 @@ Luang makes time visible and limited, the way a money tracker makes spending vis
 - **Life hours balance** (Home)
   A large counter at the top of Home shows the remaining awake hours, decreasing every day.
 - **Activity list** (Home)
-  Activities are time-based, not a basic to-do list: every item has a name and a planned time, and up to 3 starred items count toward the streak.
+  Activities are time-based, not a basic to-do list: every item has a name and a planned time, and any number of them can be starred to count toward the streak. An activity can repeat every day, on weekdays or on weekends; it is then saved as a routine that creates the activity on each of those days.
 - **Time on tick** (Home)
   Ticking an activity always opens duration chips (15m, 30m, 1h, 2h, other), pre-selected with the planned or last-used time, so logging takes one tap.
 - **Live limit bars** (Home)
@@ -39,9 +39,9 @@ Luang makes time visible and limited, the way a money tracker makes spending vis
 - **Daily reminders** (Background)
   A morning reminder prompts planning and a night reminder prompts the check-in, at times the user sets.
 - **Streak and freeze** (Home)
-  The streak grows when all starred activities are done and no limit is exceeded, and one freeze per week saves it on a bad day.
-- **Grace window** (Home)
-  The day closes at 03:00 instead of midnight, so an activity ticked at 00:20 still counts for the previous day. The streak becomes final at 12:00 the next day. Until then, a morning prompt asks about unticked activities ("Kemarin Baca belum dicentang. Udah atau belum?") and a late voice check-in is allowed, so forgetting to tick never breaks a streak.
+  A day is won when it has at least one starred activity, all starred activities are done and no limit is exceeded. Each won day grows the streak, and one freeze per week saves it on a bad day.
+- **Midnight day close** (Background)
+  The day closes at 00:00 in the user's time zone, and the streak result (won, frozen or broken) is final at that moment. Midnight is bedtime, not activity time: users tick everything before 00:00, and the night reminder prompts them to do so. Ticks after midnight count for the new day.
 - **Day view** (Riwayat)
   A 24-hour breakdown shows sleep estimate, activities, screen time and untracked hours, plus planned versus actual time for each activity.
 - **History calendar** (Riwayat)
