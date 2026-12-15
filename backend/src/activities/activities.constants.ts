@@ -9,6 +9,9 @@ export const MAX_PLANNED_MINUTES = 1440;
 /** Time spent on a ticked activity can't be longer than a day. */
 export const MAX_ACTUAL_MINUTES = 1440;
 
+/** Most activities saved by one `POST /api/activities/batch`, the size of a voice draft. */
+export const MAX_BATCH_ACTIVITIES = 15;
+
 /** Error messages the activity endpoints send. */
 export const ACTIVITY_ERRORS = {
   NOT_FOUND: 'Activity not found',

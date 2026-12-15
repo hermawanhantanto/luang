@@ -12,8 +12,10 @@ import type { AuthUser } from '../auth/auth.types.js';
 import { ResponseMessage } from '../common/decorators/response-message.decorator.js';
 import {
   activityIdSchema,
+  createActivitiesBatchSchema,
   createActivitySchema,
   updateActivitySchema,
+  type CreateActivitiesBatch,
   type CreateActivity,
   type UpdateActivity,
 } from './activities.schemas.js';
@@ -36,6 +38,16 @@ export class ActivitiesController {
     @Body({ schema: createActivitySchema }) body: CreateActivity,
   ) {
     const created = await this.activities.create(user.id, body);
+    return created;
+  }
+
+  @Post('batch')
+  @ResponseMessage('Activities added')
+  async createBatch(
+    @CurrentUser() user: AuthUser,
+    @Body({ schema: createActivitiesBatchSchema }) body: CreateActivitiesBatch,
+  ) {
+    const created = await this.activities.createMany(user.id, body.activities);
     return created;
   }
 

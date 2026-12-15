@@ -16,11 +16,17 @@ import {
 import {
   routineToActivity,
   sharedFields,
+  splitNewActivities,
   statusChange,
   toActivityView,
 } from './activities.helpers.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import type { CreateActivity, UpdateActivity } from './activities.schemas.js';
-import type { ActivityListItem, CreatedActivity } from './activities.types.js';
+import type {
+  ActivityListItem,
+  CreatedActivity,
+  CreatedBatch,
+} from './activities.types.js';
 
 @Injectable()
 export class ActivitiesService {
@@ -36,10 +42,30 @@ export class ActivitiesService {
     input: CreateActivity,
   ): Promise<CreatedActivity> {
     const today = await this.todayFor(userId);
-    const created = input.repeatDays
-      ? await this.createRoutine(userId, input, input.repeatDays, today)
-      : await this.createOneOff(userId, input, today);
+    const created = await this.createOne(this.prisma, userId, input, today);
     return created;
+  }
+
+  /**
+   * Saves a confirmed voice draft: each activity as `create` would, all in
+   * one transaction, so a failure saves none of them. Names the user already
+   * has today or as an active routine are skipped, which makes a retry safe.
+   */
+  async createMany(
+    userId: string,
+    inputs: CreateActivity[],
+  ): Promise<CreatedBatch> {
+    const today = await this.todayFor(userId);
+    const batch = await this.prisma.$transaction(async (tx) => {
+      const existingNames = await this.namesInUse(tx, userId, today);
+      const { fresh, skipped } = splitNewActivities(inputs, existingNames);
+      const created: CreatedActivity[] = [];
+      for (const input of fresh) {
+        created.push(await this.createOne(tx, userId, input, today));
+      }
+      return { created, skipped };
+    });
+    return batch;
   }
 
   /**
@@ -133,12 +159,46 @@ export class ActivitiesService {
     return today;
   }
 
-  private async createOneOff(
+  /** Names of today's activities and of the active routines. */
+  private async namesInUse(
+    db: Prisma.TransactionClient,
+    userId: string,
+    today: Date,
+  ): Promise<string[]> {
+    const [activities, routines] = await Promise.all([
+      db.activity.findMany({
+        where: { userId, date: today, deletedAt: null },
+        select: { name: true },
+      }),
+      db.routine.findMany({
+        where: { userId, isActive: true, deletedAt: null },
+        select: { name: true },
+      }),
+    ]);
+    const names = [...activities, ...routines].map((row) => row.name);
+    return names;
+  }
+
+  /** A routine when the input repeats, otherwise a one-off activity. */
+  private async createOne(
+    db: Prisma.TransactionClient,
     userId: string,
     input: CreateActivity,
     today: Date,
   ): Promise<CreatedActivity> {
-    const activity = await this.prisma.activity.create({
+    const created = input.repeatDays
+      ? await this.createRoutine(db, userId, input, input.repeatDays, today)
+      : await this.createOneOff(db, userId, input, today);
+    return created;
+  }
+
+  private async createOneOff(
+    db: Prisma.TransactionClient,
+    userId: string,
+    input: CreateActivity,
+    today: Date,
+  ): Promise<CreatedActivity> {
+    const activity = await db.activity.create({
       data: {
         ...sharedFields(input),
         date: today,
@@ -151,6 +211,7 @@ export class ActivitiesService {
 
   /** Both rows go in one nested write, so neither is saved without the other. */
   private async createRoutine(
+    db: Prisma.TransactionClient,
     userId: string,
     input: CreateActivity,
     daysOfWeek: number[],
@@ -160,14 +221,14 @@ export class ActivitiesService {
     const user = { connect: { id: userId } };
 
     if (!daysOfWeek.includes(isoWeekday(today))) {
-      const routine = await this.prisma.routine.create({
+      const routine = await db.routine.create({
         data: { ...fields, daysOfWeek, user },
         select: routineSelect,
       });
       return { activity: null, routine };
     }
 
-    const { routine, ...activity } = await this.prisma.activity.create({
+    const { routine, ...activity } = await db.activity.create({
       data: {
         ...fields,
         date: today,
