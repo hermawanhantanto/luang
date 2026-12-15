@@ -11,6 +11,10 @@ export const envSchema = z.object({
     .min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
   ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().default(15),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  AI_API_KEY: z.string().min(1, 'AI_API_KEY is required'),
+  AI_MODEL: z.string().min(1, 'AI_MODEL is required'),
+  AI_INPUT_USD_PER_MTOK: z.coerce.number().nonnegative().default(0),
+  AI_OUTPUT_USD_PER_MTOK: z.coerce.number().nonnegative().default(0),
 });
 
 export type Env = z.infer<typeof envSchema>;

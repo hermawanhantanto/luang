@@ -129,9 +129,39 @@ window.MOCKUP = (() => {
     </section>`;
   };
 
-  const voiceOrb = (ctx, { listening = true, size = "lg" } = {}) => `<span class="${ctx.cx("orb", `is-${size}`, listening && "is-live")}" aria-hidden="true"><span class="orb-ring"></span><span class="orb-ring is-2"></span><span class="orb-core">${ctx.icon(listening ? "waveform" : "microphone", "fill")}</span></span>`;
+  const voiceOrb = (ctx, { listening = true, size = "lg", mode = "" } = {}) => {
+    const glyph = mode === "speak" ? "speaker-high" : mode === "think" ? "sparkle" : listening ? "waveform" : "microphone";
+    return `<span class="${ctx.cx("orb", `is-${size}`, (listening || mode === "speak") && "is-live", mode && `is-${mode}`)}" aria-hidden="true"><span class="orb-ring"></span><span class="orb-ring is-2"></span><span class="orb-core">${ctx.icon(glyph, "fill")}</span></span>`;
+  };
 
   const wave = () => `<svg class="wave" viewBox="0 0 320 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 Q 10 4 20 20 T 40 20 T 60 20 T 80 20 T 100 20 T 120 20 T 140 20 T 160 20 T 180 20 T 200 20 T 220 20 T 240 20 T 260 20 T 280 20 T 300 20 T 320 20 T 340 20 T 360 20"></path></svg>`;
+
+  /** A user turn in the voice chat; `live` adds the caret while speech is still being heard. */
+  const userMsg = (ctx, text, live = false) => `<li class="msg is-user"><p class="msg-bubble">${ctx.esc(text)}${live ? `<span class="caret"></span>` : ""}</p></li>`;
+
+  /**
+   * An AI turn in the voice chat. Sentences before `speaking` were already spoken, the one at
+   * `speaking` is being read aloud, and `streaming` adds the caret while text is still arriving.
+   */
+  const aiMsg = (ctx, sentences, { speaking = -1, streaming = false, tag = "", extra = "" } = {}) => `<li class="msg is-ai">
+      <span class="msg-avatar" aria-hidden="true">${ctx.icon("hourglass-medium", "fill")}</span>
+      <div class="msg-body">${tag}<p class="msg-text">${sentences.map((s, i) => `<span class="${ctx.cx("sentence", i === speaking && "is-speaking")}">${ctx.esc(s)}</span>`).join(" ")}${streaming ? `<span class="caret"></span>` : ""}</p>${extra}</div>
+    </li>`;
+
+  const aiTyping = (ctx) => `<li class="msg is-ai"><span class="msg-avatar" aria-hidden="true">${ctx.icon("hourglass-medium", "fill")}</span><div class="msg-body"><span class="typing" role="status" aria-label="Luang lagi mikir"><span></span><span></span><span></span></span></div></li>`;
+
+  /** Bottom of the voice chat: who holds the turn (you listening, Luang speaking or thinking) and what a tap does. */
+  const voiceFoot = (ctx, mode, label, next) => {
+    const orb = voiceOrb(ctx, { listening: mode === "listen", size: "md", mode: mode === "listen" ? "" : mode });
+    const tap = next
+      ? `<button type="button" class="mic-stop" data-go="voice-plan" data-go-state="${next}" data-go-anim="none" aria-label="${mode === "speak" ? "Sela dan bicara" : "Selesai bicara"}">${orb}</button>`
+      : orb;
+    return `<footer class="voice-foot is-chat safe-bottom">
+      ${mode === "listen" ? wave() : ""}
+      ${tap}
+      <p class="type-footnote muted voice-hint">${label}</p>
+    </footer>`;
+  };
 
   const lifeGrid = (ctx, lived, total, live = true) => `<div class="life-grid" role="img" aria-label="${lived} dari ${total} tahun sudah dijalani">${ctx.range(total).map((i) => `<span class="${ctx.cx("life-cell", i < lived && "is-lived", i === lived && "is-now")}" style="--i:${live ? i : 0}"></span>`).join("")}</div>`;
 
@@ -682,83 +712,107 @@ window.MOCKUP = (() => {
     },
     {
       id: "voice-plan", title: "Rencana suara", group: "Beranda", icon: "microphone",
-      description: "Morning voice planning: speak the day, AI turns it into timed activities, the user confirms before anything is saved.",
+      description: "Morning voice planning as a short conversation: you talk, Luang streams and speaks its reply, asks about routines it can't guess, then shows a draft you confirm before anything is saved.",
       states: [
-        { id: "listening", label: "Mendengarkan" },
-        { id: "thinking", label: "Menyusun", note: "Skeleton rows shaped like the review list, so nothing jumps." },
-        { id: "review", label: "Cek hasil", note: "Every item is editable in place. Items that are not time activities are listed separately, not silently dropped." },
-        { id: "error", label: "Gagal", note: "The recording is kept on the phone, so trying again never means talking again from scratch." },
+        { id: "listening", label: "1 · Kamu bicara", note: "POST /api/voice/turn is not called yet. Speech becomes text on the phone and appears live in your bubble." },
+        { id: "thinking", label: "2 · Luang mikir", note: "The transcript was sent. Dots show until the first text event arrives, usually under a second." },
+        { id: "asking", label: "3 · Luang tanya rutin", note: "Streaming: the first sentence is complete, so it is already being spoken (highlighted) while the next one is still arriving (caret). proposeActivities returned needsRepeat, so the turn ends with status asking." },
+        { id: "answering", label: "4 · Kamu jawab", note: "Luang finished speaking, so the mic opened by itself. The chips are a tap shortcut for the same answer." },
+        { id: "drafting", label: "5 · Menyusun draf", note: "Second POST /api/voice/turn with the whole history. Still nothing is stored on the server." },
+        { id: "review", label: "6 · Cek draf", note: "status confirm: the draft event became cards inside Luang's reply. The mic stays open for 'simpan' or a spoken change; tapping Simpan does the same." },
+        { id: "saved", label: "7 · Tersimpan", note: "POST /api/activities/batch succeeded. The phone speaks a fixed line (no LLM call) and closes when speech ends." },
+        { id: "offtopic", label: "Di luar topik", note: "declineOffTopic was called: the server sends a fixed line from constants, not model text, and the mic opens again." },
+        { id: "error", label: "Gagal", note: "The stream sent an error event, or the network dropped. Your words stay on the phone, so retrying never means talking again." },
       ],
       notes: [
-        "The transcript appears live while talking, so people can see they were understood.",
-        "Wavy progress (Material 3 Expressive) signals listening without a countdown: planning has no time limit.",
-        "Nothing is saved without the review. AI suggests, the user decides.",
+        "One conversation, many short turns: the phone keeps the history and sends it each turn; the server stores nothing until Simpan.",
+        "The footer always says who holds the turn: wave and live orb when you talk, speaker orb when Luang talks, sparkle while it thinks. Tapping the speaker orb interrupts Luang.",
+        "Luang never guesses a routine. If a repeat wasn't said, it asks once, in one question, and skips activities that are already routines.",
       ],
       refs: ["Material 3", "Rosebud"],
       render: (ctx) => {
         const st = ctx.state === "default" ? "listening" : ctx.state;
-        const transcript = "Hari ini kerja revisi desain klien sampai jam dua belasan, terus side project portofolio sejam. Sore lari, malam baca kayak biasa. Oh iya bayar listrik sama beli galon.";
+        const say1 = "Pagi ini jalan pagi 30 menit, terus revisi desain klien jam 9 sampai 12. Siangnya side project sejam, malamnya baca buku kayak biasa. Oh iya, bayar listrik.";
+        const ask = ["Siap! Baca buku udah jadi rutinitasmu, jadi aman.", "Jalan pagi, revisi desain, sama side project ini rutin juga, atau cuma hari ini aja?"];
+        const say2 = "Jalan pagi tiap hari, side project Senin sampai Jumat. Revisi desain hari ini aja.";
+        const confirm = ["Oke, aku catat 3 aktivitas.", "Bayar listrik nggak aku masukin karena bukan aktivitas waktu.", "Cek dulu, terus bilang simpan ya."];
+        const done = ["Sip, 3 aktivitas tersimpan.", "Semangat hari ini, Dimas!"];
         const close = `<header class="appbar safe-top"><button type="button" class="icon-btn" data-back="home" aria-label="Tutup">${ctx.icon("x")}</button><span class="appbar-title">Rencana hari ini</span><span></span></header>`;
-        if (st === "listening") return `<div class="screen voice">
-          ${close}
-          <div class="scroll pad voice-body">
-            <p class="type-footnote muted">Ceritakan saja seperti ke teman.</p>
-            <p class="transcript">${transcript.slice(0, 118)}<span class="caret"></span></p>
+        const chat = (items) => `<div class="scroll pad chat-scroll"><ol class="chat" aria-live="polite">${items.join("")}</ol></div>`;
+        const screen = (body, foot) => `<div class="screen voice">${close}${body}${foot}</div>`;
+
+        const draft = [
+          { icon: "person-simple-walk", name: "Jalan pagi", plan: 30, when: "Pagi", rep: "Tiap hari", star: true },
+          { icon: "laptop", name: "Kerja: revisi desain klien", plan: 180, when: "09.00-12.00", rep: "", star: true },
+          { icon: "code", name: "Side project portofolio", plan: 60, when: "Siang", rep: "Sen-Jum", star: false },
+        ];
+        const draftCard = `<section class="draft-card" aria-label="Draf aktivitas">
+          <div class="draft-head"><span class="type-callout">Draf rencana</span><span class="type-footnote muted">Belum disimpan</span></div>
+          <ul class="review-list">${draft.map((it) => `<li class="review-row">
+            <span class="act-icon">${ctx.icon(it.icon)}</span>
+            <div class="review-text"><p class="type-callout">${it.name}</p>
+              <span class="draft-meta">${it.when} · ${it.rep ? `<span class="tag-repeat">${ctx.icon("repeat")}${it.rep}</span>` : `<span class="tag-once">Hari ini aja</span>`}</span></div>
+            <button type="button" class="review-dur" data-toast="Membuka pilihan durasi">${dur(it.plan)}</button>
+            <button type="button" class="${ctx.cx("star-btn", it.star && "is-on")}" data-toggle aria-pressed="${it.star}" aria-label="Bintang untuk ${it.name}">${ctx.icon("star", "fill")}</button>
+          </li>`).join("")}</ul>
+          <div class="draft-notes">
+            <p class="type-footnote muted draft-note">${ctx.icon("repeat")}Sudah rutin, tidak ditambah lagi: <b>Baca buku</b></p>
+            <p class="type-footnote muted draft-note">${ctx.icon("info")}Bukan aktivitas waktu: <span class="chip-quiet">Bayar listrik</span><button type="button" class="link" data-toast="Bayar listrik ditambahkan sebagai aktivitas 15m">Tetap tambahkan</button></p>
           </div>
-          <footer class="voice-foot safe-bottom">
-            ${wave()}
-            <button type="button" class="mic-stop" data-go="voice-plan" data-go-state="thinking" data-go-anim="none" aria-label="Selesai bicara">${voiceOrb(ctx)}</button>
-            <p class="type-footnote muted">Ketuk kalau sudah selesai · 0:14</p>
-          </footer>
+        </section>`;
+        const savedCard = `<div class="draft-saved">${ctx.icon("check-circle", "fill")}<span class="type-callout">3 aktivitas masuk ke Beranda</span></div>`;
+        const repeatChips = `<div class="reply-chips" role="group" aria-label="Jawab dengan ketuk">
+          <button type="button" class="reply-chip" data-go="voice-plan" data-go-state="drafting" data-go-anim="none">Semua rutin</button>
+          <button type="button" class="reply-chip" data-go="voice-plan" data-go-state="drafting" data-go-anim="none">Hari ini aja</button>
+          <button type="button" class="reply-chip" data-go="voice-plan" data-go-state="drafting" data-go-anim="none">Atur di draf</button>
         </div>`;
-        if (st === "thinking") return `<div class="screen voice" aria-busy="true">
-          ${close}
-          <div class="scroll pad stack">
-            <p class="type-headline thinking">${ctx.icon("sparkle", "fill")}Lagi nyusun harimu...</p>
-            <p class="type-footnote muted transcript-done">"${transcript}"</p>
-            ${ctx.range(4).map(() => `<div class="skel-row">${skel("40px", 40, "is-tile")}<div class="skel-stack">${skel("60%", 14)}${skel("35%", 10)}</div>${skel("52px", 28, "is-round")}</div>`).join("")}
-          </div>
-          <footer class="footer safe-bottom"><button type="button" class="btn btn-tonal btn-block" data-go="voice-plan" data-go-state="review" data-go-anim="none">Lewati animasi</button></footer>
-        </div>`;
-        if (st === "error") return `<div class="screen voice">
-          ${close}
-          <div class="scroll pad err-body">
+
+        if (st === "listening") return screen(
+          `<div class="scroll pad chat-scroll"><p class="type-footnote muted chat-intro">Ceritakan rencanamu seperti ke teman. Kalau ada yang kurang jelas, Luang bakal nanya.</p><ol class="chat">${userMsg(ctx, say1.slice(0, 96), true)}</ol></div>`,
+          voiceFoot(ctx, "listen", "Mendengarkan · ketuk kalau sudah selesai · 0:11", "thinking"));
+
+        if (st === "thinking") return `<div class="screen voice" aria-busy="true">${close}${chat([userMsg(ctx, say1), aiTyping(ctx)])}
+          <footer class="voice-foot is-chat safe-bottom">${voiceOrb(ctx, { listening: false, size: "md", mode: "think" })}<p class="type-footnote muted voice-hint">Luang lagi mikir...</p><button type="button" class="link" data-go="voice-plan" data-go-state="asking" data-go-anim="none">Lewati animasi</button></footer></div>`;
+
+        if (st === "asking") return screen(
+          chat([userMsg(ctx, say1), aiMsg(ctx, [ask[0], ask[1].slice(0, 38)], { speaking: 0, streaming: true })]),
+          voiceFoot(ctx, "speak", "Luang lagi bicara · ketuk untuk menyela", "answering"));
+
+        if (st === "answering") return screen(
+          chat([userMsg(ctx, say1), aiMsg(ctx, ask, { extra: repeatChips }), userMsg(ctx, say2.slice(0, 54), true)]),
+          voiceFoot(ctx, "listen", "Mic nyala lagi · jawab aja langsung · 0:04", "drafting"));
+
+        if (st === "drafting") return `<div class="screen voice" aria-busy="true">${close}${chat([userMsg(ctx, say1), aiMsg(ctx, ask), userMsg(ctx, say2), aiTyping(ctx)])}
+          <footer class="voice-foot is-chat safe-bottom">${voiceOrb(ctx, { listening: false, size: "md", mode: "think" })}<p class="type-footnote muted voice-hint">Luang lagi nyusun draf...</p><button type="button" class="link" data-go="voice-plan" data-go-state="review" data-go-anim="none">Lewati animasi</button></footer></div>`;
+
+        if (st === "review") return screen(
+          chat([userMsg(ctx, say1), aiMsg(ctx, ask), userMsg(ctx, say2), aiMsg(ctx, confirm, { extra: draftCard })]),
+          `<footer class="footer safe-bottom review-foot">
+            <p class="type-footnote muted listen-hint"><span class="live-dot" aria-hidden="true"></span>Mendengarkan · bilang "simpan" atau sebut yang mau diubah</p>
+            <div class="split-foot">
+              <button type="button" class="btn btn-outline" data-go="voice-plan" data-go-state="listening" data-go-anim="none">${ctx.icon("arrow-counter-clockwise")}Ulangi</button>
+              <button type="button" class="btn btn-primary btn-grow" data-action="savePlan">Simpan 3 aktivitas</button>
+            </div>
+          </footer>`);
+
+        if (st === "saved") return screen(
+          chat([userMsg(ctx, say2), aiMsg(ctx, confirm), userMsg(ctx, "Simpan."), aiMsg(ctx, done, { speaking: 1, extra: savedCard })]),
+          `<footer class="voice-foot is-chat safe-bottom">${voiceOrb(ctx, { listening: false, size: "md", mode: "speak" })}<p class="type-footnote muted voice-hint">Mic mati · layar menutup setelah Luang selesai bicara</p><button type="button" class="btn btn-tonal btn-block" data-action="closePlan">Kembali ke Beranda</button></footer>`);
+
+        if (st === "offtopic") return screen(
+          chat([userMsg(ctx, "Eh, siapa presiden Indonesia sekarang?"), aiMsg(ctx, ["Aku cuma bisa bantu atur aktivitas harianmu di Luang.", "Mau rencanain apa hari ini?"], { tag: `<span class="msg-tag">${ctx.icon("compass")}Di luar topik</span>` })]),
+          voiceFoot(ctx, "listen", "Mic nyala lagi · ceritakan rencanamu", "thinking"));
+
+        return screen(
+          `<div class="scroll pad err-body">
             <span class="err-ic">${ctx.icon("wifi-slash")}</span>
-            <h2 class="type-title">Suaranya belum bisa diproses</h2>
-            <p class="type-body muted">Koneksi terputus saat menyusun rencana. Rekamanmu (0:14) masih tersimpan di HP, jadi tidak perlu cerita ulang.</p>
-          </div>
-          <footer class="footer safe-bottom stack-tight">
+            <h2 class="type-title">Luang belum bisa jawab</h2>
+            <p class="type-body muted">Koneksi terputus di tengah jawaban. Ceritamu masih tersimpan di HP, jadi nggak perlu ngomong ulang.</p>
+          </div>`,
+          `<footer class="footer safe-bottom stack-tight">
             <button type="button" class="btn btn-primary btn-block" data-go="voice-plan" data-go-state="thinking" data-go-anim="none">${ctx.icon("arrow-clockwise")}Coba lagi</button>
             <button type="button" class="btn btn-ghost btn-block" data-go="home" data-go-state="add">Ketik manual</button>
-          </footer>
-        </div>`;
-        const items = [
-          { icon: "laptop", name: "Kerja: revisi desain klien", plan: 180, star: true, rep: "" },
-          { icon: "code", name: "Side project portofolio", plan: 60, star: false, rep: "" },
-          { icon: "person-simple-run", name: "Lari sore", plan: 45, star: true, rep: "Sen, Rab, Jum" },
-          { icon: "book-open-text", name: "Baca buku", plan: 30, star: true, rep: "Tiap hari" },
-        ];
-        return `<div class="screen voice">
-          ${close}
-          <div class="scroll pad stack has-footer">
-            <div><h1 class="type-title">Ini rencanamu</h1><p class="type-footnote muted">Ketuk untuk mengubah. Bintang dihitung untuk streak.</p></div>
-            <ul class="review-list">${items.map((it) => `<li class="review-row">
-              <span class="act-icon">${ctx.icon(it.icon)}</span>
-              <div class="review-text"><p class="type-callout">${it.name}</p>${it.rep ? `<span class="tag-repeat">${ctx.icon("repeat")}${it.rep}<span class="muted"> · terdeteksi rutin</span></span>` : ""}</div>
-              <button type="button" class="review-dur" data-toast="Membuka pilihan durasi">${dur(it.plan)}</button>
-              <button type="button" class="${ctx.cx("star-btn", it.star && "is-on")}" data-toggle aria-pressed="${it.star}" aria-label="Bintang untuk ${it.name}">${ctx.icon("star", "fill")}</button>
-            </li>`).join("")}</ul>
-            <section class="skipped">
-              <p class="type-footnote muted skipped-title">${ctx.icon("info")}Bukan aktivitas waktu, jadi tidak dimasukkan</p>
-              <div class="skipped-chips"><span class="chip-quiet">Bayar listrik</span><span class="chip-quiet">Beli galon</span></div>
-              <button type="button" class="link" data-toast="Bayar listrik ditambahkan sebagai aktivitas 15m">Tetap tambahkan</button>
-            </section>
-          </div>
-          <footer class="footer safe-bottom split-foot">
-            <button type="button" class="btn btn-outline" data-go="voice-plan" data-go-state="listening" data-go-anim="none">${ctx.icon("arrow-counter-clockwise")}Ulangi</button>
-            <button type="button" class="btn btn-primary btn-grow" data-action="savePlan">Simpan 4 aktivitas</button>
-          </footer>
-        </div>`;
+          </footer>`);
       },
     },
     {
@@ -1105,8 +1159,11 @@ window.MOCKUP = (() => {
       ctx.toast(repeat ? `${name} ditambahkan, berulang ${repeat.label.toLowerCase()}` : `${name} ditambahkan`, { icon: "check-circle" });
     },
     savePlan(ctx) {
+      ctx.setState("saved");
+    },
+    closePlan(ctx) {
       ctx.go("home", "default", { anim: "pop" });
-      ctx.toast("4 aktivitas tersimpan. Semangat, Dimas.", { icon: "check-circle" });
+      ctx.toast("3 aktivitas tersimpan. Semangat, Dimas.", { icon: "check-circle" });
     },
     saveCheckin(ctx) {
       ctx.store.activities.forEach((a) => { if (a.star && !a.done) { a.done = true; a.spent = a.id === "a3" ? 40 : a.plan; } });
@@ -1280,6 +1337,7 @@ window.MOCKUP = (() => {
     flows: [
       { id: "first-run", title: "Pertama kali", description: "Install to the aha (the balance reveal) in under a minute, an account to keep it, then real limits from real usage, then the first plan.", steps: ["welcome", { screen: "life", state: "filled" }, "reveal", { screen: "signup", state: "filled" }, { screen: "permissions", state: "granted" }, "limits", { screen: "home", state: "plan" }] },
       { id: "returning", title: "Masuk lagi", description: "A returning user on a new phone: sign in from the welcome screen, recover from a wrong password, land on Home. Signing out from Atur goes back to the welcome screen.", steps: ["welcome", { screen: "signin", state: "filled" }, { screen: "signin", state: "error" }, { screen: "signin", state: "loading" }, "home", "settings"] },
+      { id: "voice-plan", title: "Rencana lewat suara", description: "One planning conversation: you talk, Luang asks about routines, you answer, confirm the draft, and the voice screen closes.", steps: ["home", { screen: "voice-plan", state: "listening" }, { screen: "voice-plan", state: "thinking" }, { screen: "voice-plan", state: "asking" }, { screen: "voice-plan", state: "answering" }, { screen: "voice-plan", state: "drafting" }, { screen: "voice-plan", state: "review" }, { screen: "voice-plan", state: "saved" }, "home"] },
       { id: "daily", title: "Satu hari", description: "Morning cue, voice plan, a tick during the day, a limit alert, the night recap and the finish line.", steps: [{ screen: "notifs", state: "reminders" }, { screen: "voice-plan", state: "listening" }, { screen: "voice-plan", state: "review" }, "home", { screen: "home", state: "tick" }, { screen: "notifs", state: "limits" }, { screen: "home", state: "night" }, { screen: "checkin", state: "listening" }, { screen: "checkin", state: "review" }, { screen: "home", state: "done" }] },
       { id: "safety", title: "Lupa dan bangkit", description: "The safety nets: grace window, freeze, one-tap mood, history and a fresh start.", steps: [{ screen: "notifs", state: "grace" }, { screen: "home", state: "grace" }, { screen: "home", state: "over" }, { screen: "home", state: "mood" }, "history", "day", { screen: "home", state: "welcome-back" }] },
     ],
