@@ -10,3 +10,6 @@ assertTestDatabase(databaseUrl);
 process.env.DATABASE_URL = databaseUrl;
 process.env.NODE_ENV = 'test';
 process.env.JWT_ACCESS_SECRET = TEST_JWT_SECRET;
+// Tests swap in a mock model, so they never need the real AI settings
+process.env.AI_API_KEY ??= 'test-ai-key';
+process.env.AI_MODEL ??= 'test-model';

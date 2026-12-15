@@ -3,6 +3,7 @@ import {
   FIRST_WEEKDAY,
   LAST_WEEKDAY,
   MAX_ACTIVITY_NAME_LENGTH,
+  MAX_BATCH_ACTIVITIES,
   MAX_ACTUAL_MINUTES,
   MAX_PLANNED_MINUTES,
 } from './activities.constants.js';
@@ -50,6 +51,22 @@ export const createActivitySchema = z.object({
 });
 
 export type CreateActivity = z.infer<typeof createActivitySchema>;
+
+/**
+ * Body of `POST /api/activities/batch`: the activities of a confirmed voice
+ * draft, saved together or not at all.
+ */
+export const createActivitiesBatchSchema = z.object({
+  activities: z
+    .array(createActivitySchema, 'Activities must be a list')
+    .min(1, 'Send at least one activity')
+    .max(
+      MAX_BATCH_ACTIVITIES,
+      `Send at most ${MAX_BATCH_ACTIVITIES} activities`,
+    ),
+});
+
+export type CreateActivitiesBatch = z.infer<typeof createActivitiesBatchSchema>;
 
 /** Route param of `PATCH` and `DELETE /api/activities/:id`. */
 export const activityIdSchema = z.uuid('Activity ID must be a valid ID');

@@ -28,6 +28,16 @@ export type CreatedActivity = {
   routine: RoutineView | null;
 };
 
+/**
+ * What `POST /api/activities/batch` returns. `skipped` names the activities
+ * that were not saved because the user already has them, so retrying a save
+ * whose answer was lost never creates duplicates.
+ */
+export type CreatedBatch = {
+  created: CreatedActivity[];
+  skipped: string[];
+};
+
 /** One activity in today's list, as `GET /api/activities/today` returns it. */
 export type ActivityListItem = Prisma.ActivityGetPayload<{
   select: typeof activityListSelect;
